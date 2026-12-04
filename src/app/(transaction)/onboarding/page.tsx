@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 
+import { OnboardingOtp } from "@/features/payments/OnboardingOtp";
+import { paidOtpProvider } from "@/server/auth/paid-onboarding";
+
 import styles from "@/features/payments/Payment.module.css";
 import { readOnboardingSession } from "@/server/payments/payment-status";
 import { isPaymentToken, onboardingCookie } from "@/server/payments/session-token";
@@ -22,7 +25,11 @@ export default async function OnboardingPage() {
           </p>
           <h1>Complete your profile</h1>
           <p>To manage this listing, verify the mobile number ending in {session.last_four}.</p>
-          <p>Phone verification is coming in the next staging update.</p>
+          {paidOtpProvider() ? (
+            <OnboardingOtp hasCode={session.has_code} />
+          ) : (
+            <p>SMS verification is temporarily unavailable.</p>
+          )}
         </>
       ) : (
         <>

@@ -40,3 +40,24 @@
   background: var(--rr-color-action-strong);
   font-weight: 650;
 }
+
+.rrOtpForm {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.rrOtpForm input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.85rem;
+  border: 1px solid var(--rr-color-line);
+  border-radius: 0.75rem;
+  font: inherit;
+  letter-spacing: 0.15em;
+}
+
+.rrPayment button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}

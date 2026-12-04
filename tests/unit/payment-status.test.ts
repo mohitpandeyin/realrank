@@ -1,8 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { sql } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { getDatabase } from "@/server/db/client";
+import { readOwnerSession, sendPaidOtp, verifyPaidOtp } from "@/server/auth/paid-onboarding";
 import { createNewEntityCheckout } from "@/server/db/queries/payment-checkouts";
 import {
   issueOnboardingSession,
@@ -78,10 +77,34 @@ describe.skipIf(process.env.RR_TEST_PAYMENT_DB !== "1")(
         last_four: "9990",
       });
 
-      await getDatabase().execute(sql`
-      UPDATE payment_success_sessions SET status = 'CONSUMED', consumed_at = now()
-      WHERE token_hash = ${tokenDigest(session.token)}
-    `);
+      vi.stubEnv("MSG91_WIDGET_ID", "test-widget");
+      vi.stubEnv("MSG91_AUTH_KEY", "test-key");
+      let identifier = "919999999989";
+      const provider = vi.fn<typeof fetch>(async (url) => {
+        const path = new URL(String(url)).pathname;
+        const message = path.endsWith("/sendOtp")
+          ? "request-fixture"
+          : path.endsWith("/verifyOtp")
+            ? "provider-token"
+            : identifier;
+        return Response.json({ type: "success", message });
+      });
+      vi.stubGlobal("fetch", provider);
+      try {
+        const sends = await Promise.all([sendPaidOtp(session.token), sendPaidOtp(session.token)]);
+        expect(sends.filter((message) => message === "Code sent by SMS.")).toHaveLength(1);
+        expect(provider).toHaveBeenCalledTimes(1);
+        await expect(verifyPaidOtp(session.token, "1234")).resolves.toBeNull();
+
+        identifier = "919999999990";
+        const owner = await verifyPaidOtp(session.token, "1234");
+        if (!owner) throw new Error("OTP did not create an owner session");
+        await expect(readOwnerSession(owner.token)).resolves.toHaveProperty("id");
+        await expect(verifyPaidOtp(session.token, "1234")).resolves.toBeNull();
+      } finally {
+        vi.unstubAllGlobals();
+        vi.unstubAllEnvs();
+      }
       await expect(readOnboardingSession(session.token)).resolves.toBeNull();
       await expect(issueOnboardingSession(checkout.checkoutId, token)).resolves.toBeNull();
     });

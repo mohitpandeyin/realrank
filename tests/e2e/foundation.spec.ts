@@ -98,18 +98,10 @@ test("admin parent routes exist without exposing records", async ({ page }) => {
   await expect(page.getByText("Protected entities list route")).toBeVisible();
 });
 
-test("owner shell remains scannable without horizontal overflow", async ({ page }) => {
+test("owner pages require a verified session", async ({ page }) => {
   await page.goto("/manage");
-
-  const ownerNavigation = page.getByRole("navigation", { name: "Owner navigation" });
-  await expect(ownerNavigation.getByText("Home", { exact: true })).toBeVisible();
-  await expect(ownerNavigation.getByText("Insights", { exact: true })).toBeVisible();
-  await expect(ownerNavigation.getByText("Account", { exact: true })).toBeVisible();
-
-  const hasOverflow = await page.evaluate(
-    () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
-  );
-  expect(hasOverflow).toBe(false);
+  await expect(page).toHaveURL(/\/access$/);
+  await expect(page.getByRole("navigation", { name: "Owner navigation" })).toHaveCount(0);
 });
 
 test("transaction shell keeps help accessible", async ({ page }) => {

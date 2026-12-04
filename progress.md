@@ -32,7 +32,7 @@
 - [x] Verified Razorpay Test Mode on staging: ₹10 captured, one processed webhook, one Rank contribution, and the test listing visible at Indore #8
 - [x] Added browser-bound payment status and a short-lived, capture-gated onboarding session
 - [x] Applied migration 0006 to the staging database
-- [ ] Verify payment status and the onboarding handoff with a fresh staging checkout
+- [x] Verified a fresh staging test payment reached Payment confirmed and opened Complete your profile with the masked phone number
 
 ## Listing-entry slice completed
 
@@ -93,3 +93,11 @@
 | 16 Nov 2026 | Listing-entry production build and bundle scan   | Passed |
 | 16 Nov 2026 | Razorpay adapter and signature unit tests        | Passed |
 | 16 Nov 2026 | Signed capture and duplicate-webhook simulation  | Passed |
+
+## MSG91 OTP Widget
+
+- Confirmed the widget is active with the default SMS template and four-digit codes. The form also accepts six digits for widgets configured with longer codes.
+- Added the server-only provider adapter and staging environment placeholders.
+- Connected SMS verification to captured-payment onboarding. PostgreSQL enforces resend and verification limits, consumes the onboarding session, and creates a verified owner session.
+- Verified the migration and capture-to-owner flow against disposable PostgreSQL with simulated MSG91 responses, including duplicate sends, mismatched phone numbers, and replay.
+- Applied migration 0007 to realrank-staging and verified both MSG91 variables are scoped to Vercel Preview. Live SMS delivery still needs a test with an authorized phone.
