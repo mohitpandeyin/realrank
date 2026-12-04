@@ -1,6 +1,6 @@
 # Realrank implementation progress
 
-**Last updated:** 16 November 2026
+**Last updated:** 4 December 2026
 
 **Current branch:** `codex/milestone-1-razorpay-test`
 
@@ -27,6 +27,8 @@
 
 ## In progress
 
+- [x] Applied the staging database migrations and verified seven ranked Indore fixtures
+- [x] Added the Next.js framework preset to the staging branch for Vercel Preview builds
 - [ ] Razorpay Test slice awaiting configured Test Mode checkout verification
 
 ## Listing-entry slice completed
