@@ -70,6 +70,7 @@ describe.skipIf(process.env.RR_TEST_PAYMENT_DB !== "1")(
         issueOnboardingSession(checkout.checkoutId, token),
       ]);
       if (!session) throw new Error("Captured payment did not produce an onboarding session");
+      expect(session.expiresAt.getTime()).toBeGreaterThan(Date.now());
       expect(repeated).toEqual(session);
       await expect(readOnboardingSession(session.token)).resolves.toMatchObject({
         public_name: "Payment status integration fixture",

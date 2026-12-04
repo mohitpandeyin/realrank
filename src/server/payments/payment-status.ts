@@ -49,12 +49,13 @@ export async function issueOnboardingSession(checkoutId: string, checkoutToken: 
       ON CONFLICT DO NOTHING
     `);
 
-    const session = await transaction.execute<{ expires_at: Date }>(sql`
-      SELECT expires_at FROM payment_success_sessions
+    const session = await transaction.execute<{ expires_ms: number }>(sql`
+      SELECT (extract(epoch FROM expires_at) * 1000)::double precision AS expires_ms
+      FROM payment_success_sessions
       WHERE payment_id = ${row.id}::uuid AND token_hash = ${hash}
         AND status = 'ACTIVE' AND expires_at > now()
     `);
-    return session.rows[0] ? { token, expiresAt: session.rows[0].expires_at } : null;
+    return session.rows[0] ? { token, expiresAt: new Date(session.rows[0].expires_ms) } : null;
   });
 }
 
