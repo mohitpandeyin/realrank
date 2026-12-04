@@ -12,6 +12,7 @@ export type NewEntityCheckoutInput = Readonly<{
   entityName: string;
   contactPhoneE164: string;
   amountRupees: bigint;
+  statusTokenHash: string;
 }>;
 
 export type NewEntityCheckout = Readonly<{
@@ -64,10 +65,11 @@ export async function createNewEntityCheckout(
     await transaction.execute(sql`
       INSERT INTO pending_checkouts (
         id, requested_entity_name, requested_contact_phone_e164, requested_city_id,
-        intent, status, idempotency_key, expires_at
+        intent, status, idempotency_key, expires_at, status_token_hash
       ) VALUES (
         ${checkoutId}::uuid, ${input.entityName}, ${input.contactPhoneE164}, ${quote.city_id}::uuid,
-        'NEW_ENTITY', 'CREATED', ${idempotencyKey}, ${quote.expires_at}::timestamptz
+        'NEW_ENTITY', 'CREATED', ${idempotencyKey}, ${quote.expires_at}::timestamptz,
+        ${input.statusTokenHash}
       )
     `);
 

@@ -119,3 +119,17 @@ test("transaction shell keeps help accessible", async ({ page }) => {
     page.getByRole("heading", { level: 1, name: "Manage your Realrank profile" }),
   ).toBeVisible();
 });
+
+test("payment status hides details without a checkout session", async ({ page }) => {
+  await page.goto("/payment/status?checkout=00000000-0000-4000-8000-000000000001");
+  await expect(page.getByRole("heading", { name: "Payment status unavailable" })).toBeVisible();
+  await expect(page.getByText("Order number")).toHaveCount(0);
+});
+
+test("onboarding hides details without a checkout session", async ({ page }) => {
+  await page.goto("/onboarding");
+  await expect(
+    page.getByRole("heading", { name: "Verification session unavailable" }),
+  ).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
+});

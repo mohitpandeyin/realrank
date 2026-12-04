@@ -2,6 +2,7 @@
 
 import { ArrowRight, CornerDownLeft, Minus, Plus } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
 
 import { startListingCheckout } from "./actions";
@@ -25,6 +26,7 @@ export function ListingEntryForm({
   initialAmountRupees,
   firstPlaceAmountRupees,
 }: ListingEntryFormProps) {
+  const router = useRouter();
   const checkoutAction = startListingCheckout.bind(null, citySlug);
   const [state, formAction, pending] = useActionState(checkoutAction, initialListingEntryState);
   const [entityName, setEntityName] = useState("");
@@ -37,7 +39,6 @@ export function ListingEntryForm({
     if (state.status !== "checkout" || !state.checkout) return;
     if (openedOrderId.current === state.checkout.orderId) return;
     const checkoutDetails = state.checkout;
-    openedOrderId.current = checkoutDetails.orderId;
 
     let cancelled = false;
     const script = document.createElement("script");
@@ -52,6 +53,8 @@ export function ListingEntryForm({
         return;
       }
 
+      const showPaymentStatus = () =>
+        router.push(`/payment/status?checkout=${checkoutDetails.checkoutId}`);
       const checkout = new Razorpay({
         key: checkoutDetails.publicKeyId,
         amount: checkoutDetails.amountPaise,
@@ -61,14 +64,12 @@ export function ListingEntryForm({
         order_id: checkoutDetails.orderId,
         prefill: { contact: `+91${contactNumber}` },
         theme: { color: "#cc4f2a" },
-        handler: () =>
-          setCheckoutMessage(
-            "Payment received. We are confirming it securely before updating the index.",
-          ),
+        handler: showPaymentStatus,
         modal: {
-          ondismiss: () => setCheckoutMessage("Payment was not completed. You can try again."),
+          ondismiss: showPaymentStatus,
         },
       });
+      openedOrderId.current = checkoutDetails.orderId;
       checkout.open();
     };
     script.onerror = () => {
@@ -80,7 +81,7 @@ export function ListingEntryForm({
       cancelled = true;
       script.remove();
     };
-  }, [contactNumber, entityName, state]);
+  }, [contactNumber, entityName, router, state]);
 
   return (
     <form className={styles.rrEntry} id="rr-entry-form" action={formAction} noValidate>

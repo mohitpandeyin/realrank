@@ -1,15 +1,39 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
+import Link from "next/link";
 
-import { FoundationPage } from "@/components/ui/FoundationPage";
+import styles from "@/features/payments/Payment.module.css";
+import { readOnboardingSession } from "@/server/payments/payment-status";
+import { isPaymentToken, onboardingCookie } from "@/server/payments/session-token";
 
 export const metadata: Metadata = { title: "Complete your profile" };
 
-export default function OnboardingPage() {
+export default async function OnboardingPage() {
+  const token = (await cookies()).get(onboardingCookie)?.value;
+  const session = isPaymentToken(token) ? await readOnboardingSession(token) : null;
+
   return (
-    <FoundationPage
-      eyebrow="Onboarding"
-      title="Complete your profile"
-      description="This route will require an unexpired payment-success session before OTP onboarding is enabled."
-    />
+    <section className={styles.rrPayment}>
+      {session ? (
+        <>
+          <p role="status">
+            Payment successful — {session.public_name} · {session.city_name}
+            {session.position ? ` #${session.position}` : ""}
+          </p>
+          <h1>Complete your profile</h1>
+          <p>To manage this listing, verify the mobile number ending in {session.last_four}.</p>
+          <p>Phone verification is coming in the next staging update.</p>
+        </>
+      ) : (
+        <>
+          <h1>Verification session unavailable</h1>
+          <p>
+            Open this step from your confirmed payment. If you still need access to the listing,
+            contact support.
+          </p>
+        </>
+      )}
+      <Link href="/help">Get help</Link>
+    </section>
   );
 }

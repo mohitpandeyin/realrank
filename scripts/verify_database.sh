@@ -31,7 +31,8 @@ if [ "$RR_DB_VERIFY_MODE" = "upgrade" ]; then
 
   psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$RR_DB_VERIFY_PORT" -U postgres -d realrank_verify -f "$RR_REPO_ROOT/db/seeds/development.sql" >/dev/null
 
-  for RR_MIGRATION in "$RR_REPO_ROOT"/db/migrations/0005_*.sql; do
+  for RR_MIGRATION in "$RR_REPO_ROOT"/db/migrations/*.sql; do
+    case "${RR_MIGRATION##*/}" in 000[1-4]_*) continue ;; esac
     psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$RR_DB_VERIFY_PORT" -U postgres -d realrank_verify -f "$RR_MIGRATION" >/dev/null
   done
 elif [ "$RR_DB_VERIFY_MODE" = "fresh" ]; then
@@ -49,3 +50,9 @@ PGHOST=127.0.0.1 PGPORT=$RR_DB_VERIFY_PORT PGUSER=postgres PGDATABASE=realrank_v
   "$RR_REPO_ROOT/db/tests/concurrency.sh"
 
 psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$RR_DB_VERIFY_PORT" -U postgres -d realrank_verify -f "$RR_REPO_ROOT/db/tests/schema_smoke.sql"
+
+if [ "${RR_TEST_PAYMENT_DB:-0}" = "1" ]; then
+  cd "$RR_REPO_ROOT"
+  APP_ENV=test DATABASE_SSL=false DATABASE_URL="postgresql://postgres@127.0.0.1:$RR_DB_VERIFY_PORT/realrank_verify" \
+    pnpm exec vitest run tests/unit/payment-status.test.ts
+fi

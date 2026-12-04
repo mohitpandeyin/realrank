@@ -1,0 +1,42 @@
+.rrPayment {
+  width: min(calc(100% - 2 * var(--rr-gutter-mobile)), 36rem);
+  margin: var(--rr-space-8) auto;
+  padding: clamp(1rem, 5vw, 2rem);
+  border: 1px solid var(--rr-color-line);
+  border-radius: 1.25rem;
+  background: var(--rr-color-surface, white);
+}
+
+.rrPayment h1 {
+  margin: 0;
+  font-size: clamp(1.6rem, 5vw, 2.3rem);
+  letter-spacing: -0.04em;
+}
+
+.rrPayment p {
+  color: var(--rr-color-muted);
+}
+.rrPayment code {
+  overflow-wrap: anywhere;
+}
+.rrPayment a {
+  display: inline-block;
+  margin-top: 1rem;
+}
+
+.rrPayment button {
+  min-height: 44px;
+  padding: 0.5rem 0.85rem;
+  border: 1px solid var(--rr-color-line);
+  border-radius: 0.75rem;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.rrPayment .rrPrimary {
+  color: white;
+  background: var(--rr-color-action-strong);
+  font-weight: 650;
+}

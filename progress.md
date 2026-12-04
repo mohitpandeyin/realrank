@@ -6,7 +6,7 @@
 
 **Current milestone:** Milestone 1 — Revenue and ownership vertical slice
 
-**Current slice:** Razorpay Test order creation and verified webhook fulfilment
+**Current slice:** Payment status and ownership onboarding handoff
 
 ## Completed
 
@@ -29,7 +29,10 @@
 
 - [x] Applied the staging database migrations and verified seven ranked Indore fixtures
 - [x] Added the Next.js framework preset to the staging branch for Vercel Preview builds
-- [ ] Razorpay Test slice awaiting configured Test Mode checkout verification
+- [x] Verified Razorpay Test Mode on staging: ₹10 captured, one processed webhook, one Rank contribution, and the test listing visible at Indore #8
+- [x] Added browser-bound payment status and a short-lived, capture-gated onboarding session
+- [x] Applied migration 0006 to the staging database
+- [ ] Verify payment status and the onboarding handoff with a fresh staging checkout
 
 ## Listing-entry slice completed
 

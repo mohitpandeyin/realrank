@@ -9,6 +9,7 @@ This directory contains the pre-build PostgreSQL contract for Realrank. It targe
 3. `0003_portfolio.sql` — generic portfolio items plus optional Project, media, configuration, registration and taxonomy extensions.
 4. `0004_integrity_views_and_security.sql` — cross-table validation, cached Rank-total maintenance, public ranking views, indexes and secure-by-default row-level security.
 5. `0005_payment_ownership_and_security.sql` — concurrency-safe Rank totals, payment-allocation idempotency, ownership-onboarding sessions, phone-verification invariants and explicit public-view columns.
+6. `0006_checkout_status_access.sql` — hashed checkout-status credentials for new orders. Apply before deploying the payment-status code.
 
 The sequence is additive: later migrations add tables, constraints, indexes, functions and views. They do not rename or drop customer data. A legacy import must retain its original values in the dedicated legacy columns until owners confirm ambiguous mappings.
 

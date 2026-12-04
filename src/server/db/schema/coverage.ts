@@ -54,6 +54,7 @@ export const pendingCheckouts = pgTable(
       >()
       .notNull(),
     idempotencyKey: text("idempotency_key").notNull().unique(),
+    statusTokenHash: text("status_token_hash").unique(),
     expiresAt: timestampTz("expires_at").notNull(),
     createdAt: timestampTz("created_at").notNull(),
     updatedAt: timestampTz("updated_at").notNull(),
