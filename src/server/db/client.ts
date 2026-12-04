@@ -21,7 +21,9 @@ export function getDatabase(): Database {
   const environment = getServerEnvironment();
   const pool = new Pool({
     connectionString: environment.DATABASE_URL,
-    ssl: environment.DATABASE_SSL ? { rejectUnauthorized: true } : undefined,
+    ssl: environment.DATABASE_SSL
+      ? { rejectUnauthorized: true, ca: environment.DATABASE_SSL_CA }
+      : undefined,
     max: environment.APP_ENV === "production" ? 10 : 3,
   });
   const database = drizzle(pool, { schema });
