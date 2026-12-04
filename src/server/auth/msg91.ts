@@ -26,11 +26,19 @@ export function createMsg91OtpProvider(
       cache: "no-store",
       signal: AbortSignal.timeout(8000),
     }).catch(() => {
+      console.warn("MSG91 OTP request failed", { operation, reason: "network" });
       throw new Error("OTP provider unavailable");
     });
 
-    if (!response.ok) throw new Error("OTP provider unavailable");
     const parsed = reply.safeParse(await response.json().catch(() => null));
+    if (!response.ok || !parsed.success || parsed.data.type !== "success") {
+      console.warn("MSG91 OTP request rejected", {
+        operation,
+        status: response.status,
+        reason: parsed.success ? rejectionCategory(parsed.data.message) : "unexpected-response",
+      });
+    }
+    if (!response.ok) throw new Error("OTP provider unavailable");
     if (!parsed.success) throw new Error("Unexpected OTP provider response");
     return parsed.data;
   }
@@ -63,4 +71,15 @@ function indianIdentifier(phone: string) {
   const match = /^(?:\+?91)?([6-9]\d{9})$/.exec(phone);
   if (!match) throw new Error("Invalid Indian mobile number");
   return `91${match[1]}`;
+}
+
+function rejectionCategory(message: string) {
+  if (/captcha|invisible/i.test(message)) return "widget-security";
+  if (/auth|access denied|permission|forbidden|unauthorized/i.test(message)) return "authorization";
+  if (/wallet|credit|balance|fund/i.test(message)) return "balance";
+  if (/template|channel|sender|dlt/i.test(message)) return "delivery-configuration";
+  if (/widget/i.test(message)) return "widget";
+  if (/number|mobile|identifier|country/i.test(message)) return "recipient";
+  if (/retry|attempt|limit|too many/i.test(message)) return "rate-limit";
+  return "provider-rejected";
 }
