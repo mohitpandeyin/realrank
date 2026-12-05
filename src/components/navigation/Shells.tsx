@@ -16,7 +16,11 @@ import styles from "./Shells.module.css";
 
 type ShellProps = Readonly<{ children: ReactNode }>;
 
-export function PublicShell({ children, home = false }: ShellProps & { home?: boolean }) {
+export function PublicShell({
+  children,
+  home = false,
+  profile = false,
+}: ShellProps & { home?: boolean; profile?: boolean }) {
   return (
     <div className={styles.rrAppShell}>
       <header className={home ? styles.rrHomeHeader : styles.rrStickyHeader}>
@@ -24,7 +28,7 @@ export function PublicShell({ children, home = false }: ShellProps & { home?: bo
           <BrandLogo />
           <div className={styles.rrHeaderActions}>
             {home ? <Link href="#realrank-index">Categories</Link> : null}
-            <Link href="/how-it-works">How it works</Link>
+            {!profile && <Link href="/how-it-works">How it works</Link>}
             {home ? (
               <>
                 <Link href="/access">Login</Link>
@@ -39,7 +43,7 @@ export function PublicShell({ children, home = false }: ShellProps & { home?: bo
                 </Link>
               </>
             ) : (
-              <Link className={styles.rrHelpLink} href="/help">
+              <Link className={styles.rrHelpLink} href="/help" aria-label="Help">
                 <HelpCircle aria-hidden="true" size={18} />
                 <span>Help</span>
               </Link>
@@ -92,7 +96,7 @@ export function OwnerShell({ children }: ShellProps) {
       <header className={styles.rrStickyHeader}>
         <nav className={styles.rrHeaderInner} aria-label="Owner header">
           <BrandLogo />
-          <Link className={styles.rrHelpLink} href="/help?context=owner">
+          <Link className={styles.rrHelpLink} href="/help?context=owner" aria-label="Help">
             <HelpCircle aria-hidden="true" size={18} />
             <span>Help</span>
           </Link>

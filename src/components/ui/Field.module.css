@@ -1,0 +1,22 @@
+.rrField {
+  display: grid;
+  gap: var(--rr-space-2);
+}
+.rrField label {
+  font-weight: 600;
+}
+.rrField small {
+  color: var(--rr-color-muted);
+}
+.rrField [role="alert"] {
+  color: var(--rr-color-danger);
+}
+.rrControl {
+  width: 100%;
+  min-height: var(--rr-control-min);
+  padding: var(--rr-space-3);
+  border: 1px solid var(--rr-color-line);
+  border-radius: var(--rr-radius-1);
+  color: var(--rr-color-text);
+  background: var(--rr-color-surface);
+}

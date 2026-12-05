@@ -64,6 +64,10 @@
 - Treat WhatsApp OTP as an optional channel subject to Meta eligibility, with SMS fallback.
 - Do not build or store a custom OTP implementation in Realrank.
 
+- Keep CSS Modules and Realrank tokens and controls. Use Server Components by default and individual Radix Primitives where needed. Tailwind CSS and shadcn/ui are excluded.
+- Share the approved public and owner profile layout. Check both views against the wireframes at 320px, 375px and desktop.
+- Start profile implementation on `codex/milestone-2-owner-profile` from the verified payments-and-OTP branch. See the [approved UI architecture](docs/final-implementation-blueprint.md#approved-ui-architecture).
+
 ## Next slices after discovery approval
 
 1. Payment status and one-time ownership onboarding session.
@@ -101,3 +105,10 @@
 - Connected SMS verification to captured-payment onboarding. PostgreSQL enforces resend and verification limits, consumes the onboarding session, and creates a verified owner session.
 - Verified the migration and capture-to-owner flow against disposable PostgreSQL with simulated MSG91 responses, including duplicate sends, mismatched phone numbers, and replay.
 - Applied migration 0007 to realrank-staging and verified both MSG91 variables are scoped to Vercel Preview. Verified live SMS delivery and owner access on staging after moving Vercel Functions to Mumbai (`bom1`). See the [MSG91 troubleshooting guide](docs/msg91-otp-troubleshooting.md).
+
+## Milestone 2 · Profile completion
+
+- Built a shared public and owner identity view with the approved profile hierarchy and owner-only edit controls.
+- Verified owners can edit a listing name, optional description, and one to three entity-wide discovery categories. The server checks ownership on save, preserves the listing URL, and keeps existing category selection timestamps.
+- Public profiles require published and approved status. Owners can preview their live listing and switch between listings when their account owns more than one.
+- This slice covers profile identity and editing. Portfolio, social links, city controls, the inline Index, and returning-owner sign-in are follow-up slices.

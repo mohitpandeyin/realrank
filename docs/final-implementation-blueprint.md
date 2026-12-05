@@ -347,6 +347,17 @@ The logo's brand terracotta remains `#C65D2E` inside the supplied asset. It is n
 
 Logo CSS is `height: 47px; width: auto` on standard screens, with the agreed narrow-screen height where required. Intrinsic image dimensions reserve aspect ratio, but CSS must not force both width and height.
 
+### Approved UI architecture
+
+- Use Next.js Server Components by default. Render the shared public and owner profile on the server. Add Client Components at interaction boundaries such as an editor, dialog or help menu.
+- Use CSS Modules and the existing `--rr-*` design tokens. Global CSS owns tokens, typography defaults, focus and reduced motion. Shared component modules own variants and states. Feature modules own layout and responsive behavior. Tailwind CSS and shadcn/ui are excluded.
+- Build shared controls as real screens need them. Start the profile slice with `Button`, matching `ButtonLink`, and labelled `Field` and `Input` controls with help and error states. Share focus, disabled and pending treatments where applicable. Use native selects and checkboxes for straightforward choices. Add shared cards and badges when a recurring pattern calls for them.
+- Use individual unstyled Radix Primitives when an interaction needs their focus management, keyboard navigation or accessible behavior. If the editor needs a dialog or the Help control needs a menu, style the primitive behind a Realrank component with CSS Modules and its state attributes. Keep essential labels available without tooltips.
+- Share the approved profile layout across both views. Add relevant edit controls in the owner view. Use a quiet outlined treatment for **Edit profile** and primary Terracotta for **Save changes**.
+- Compare both views with the approved wireframes at 320px, 375px and desktop before merging. Check keyboard focus, pending and validation states, and record intentional departures from the wireframes.
+
+Create `codex/milestone-2-owner-profile` from the verified payments-and-OTP branch when profile implementation starts. Keep the current staging branch available as a baseline.
+
 ## 10. Database and security review
 
 ### Preserve unchanged

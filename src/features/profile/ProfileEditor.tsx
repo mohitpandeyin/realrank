@@ -1,0 +1,150 @@
+"use client";
+
+import { useActionState, useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/Button";
+import { Field, Input, Textarea } from "@/components/ui/Field";
+import { saveProfile } from "./actions";
+import styles from "./Profile.module.css";
+
+type EditorProps = {
+  profile: { id: string; name: string; description: string | null; category_ids: string[] };
+  options: { id: string; name: string }[];
+};
+
+export function ProfileEditor(props: EditorProps) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [editing, setEditing] = useState(false);
+  const [saved, setSaved] = useState(false);
+
+  function open() {
+    setEditing(true);
+    setSaved(false);
+    dialog.current?.showModal();
+  }
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      if (new URLSearchParams(window.location.search).get("open") === "profile") {
+        const url = new URL(window.location.href);
+        url.searchParams.delete("open");
+        window.history.replaceState(null, "", url);
+        open();
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  return (
+    <>
+      <Button ref={trigger} type="button" onClick={open}>
+        Edit profile
+      </Button>
+      {saved && <span role="status">Profile saved.</span>}
+      <dialog
+        ref={dialog}
+        className={styles.rrDialog}
+        aria-labelledby="rr-edit-profile-title"
+        onClose={() => {
+          setEditing(false);
+          trigger.current?.focus();
+        }}
+      >
+        {editing && (
+          <EditForm
+            {...props}
+            dismiss={() => dialog.current?.close()}
+            complete={() => {
+              setSaved(true);
+              dialog.current?.close();
+            }}
+          />
+        )}
+      </dialog>
+    </>
+  );
+}
+
+function EditForm({
+  profile,
+  options,
+  dismiss,
+  complete,
+}: EditorProps & { dismiss: () => void; complete: () => void }) {
+  const [result, action, pending] = useActionState(saveProfile, {});
+  const [name, setName] = useState(profile.name);
+  const [description, setDescription] = useState(profile.description ?? "");
+  const [selected, setSelected] = useState(profile.category_ids);
+
+  useEffect(() => {
+    if (result.saved) complete();
+  }, [result.saved, complete]);
+
+  return (
+    <form action={action} className={styles.rrEditForm} aria-busy={pending}>
+      <h2 id="rr-edit-profile-title">Edit profile</h2>
+      <input type="hidden" name="id" value={profile.id} />
+      <Field id="rr-edit-name" label="Business name">
+        <Input
+          id="rr-edit-name"
+          name="name"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          required
+          minLength={2}
+          maxLength={160}
+        />
+      </Field>
+      <Field id="rr-edit-description" label="Description" help="Optional. Up to 240 characters.">
+        <Textarea
+          id="rr-edit-description"
+          name="description"
+          value={description}
+          onChange={(event) => setDescription(event.target.value)}
+          maxLength={240}
+          rows={3}
+          aria-describedby="rr-edit-description-help"
+        />
+      </Field>
+      <fieldset className={styles.rrChoices} aria-describedby="rr-category-count">
+        <legend>Categories</legend>
+        <p id="rr-category-count" aria-live="polite">
+          Choose 1–3 · {selected.length} of 3 selected
+        </p>
+        {options.map(({ id, name: label }) => {
+          const checked = selected.includes(id);
+          return (
+            <label key={id}>
+              <input
+                type="checkbox"
+                name="categories"
+                value={id}
+                checked={checked}
+                disabled={!checked && selected.length >= 3}
+                onChange={() =>
+                  setSelected((current) =>
+                    checked ? current.filter((value) => value !== id) : [...current, id],
+                  )
+                }
+              />
+              {label}
+            </label>
+          );
+        })}
+      </fieldset>
+      {result.error && (
+        <p role="alert" className={styles.rrError}>
+          {result.error}
+        </p>
+      )}
+      <div className={styles.rrActions}>
+        <Button type="button" onClick={dismiss} disabled={pending}>
+          Cancel
+        </Button>
+        <Button variant="primary" type="submit" disabled={pending || !selected.length}>
+          {pending ? "Saving…" : "Save changes"}
+        </Button>
+      </div>
+    </form>
+  );
+}

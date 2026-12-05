@@ -169,6 +169,11 @@
     padding: 0;
   }
 
+  .rrFooter nav {
+    flex-wrap: wrap;
+    gap: var(--rr-space-2) var(--rr-space-4);
+  }
+
   .rrFooterInner {
     min-height: 0;
     padding-block: var(--rr-space-5);

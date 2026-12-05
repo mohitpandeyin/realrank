@@ -9,6 +9,12 @@ import {
   readPaymentStatus,
 } from "@/server/payments/payment-status";
 import { processRazorpayWebhook } from "@/server/payments/razorpay-webhook";
+import {
+  ownerProfiles,
+  profileCategories,
+  publicProfile,
+  saveOwnerProfile,
+} from "@/server/db/queries/profiles";
 import { makePaymentToken, tokenDigest } from "@/server/payments/session-token";
 
 describe.skipIf(process.env.RR_TEST_PAYMENT_DB !== "1")(
@@ -99,7 +105,37 @@ describe.skipIf(process.env.RR_TEST_PAYMENT_DB !== "1")(
         identifier = "919999999990";
         const owner = await verifyPaidOtp(session.token, "1234");
         if (!owner) throw new Error("OTP did not create an owner session");
-        await expect(readOwnerSession(owner.token)).resolves.toHaveProperty("id");
+        const account = await readOwnerSession(owner.token);
+        if (!account) throw new Error("Expected a valid owner session");
+        const [profile] = await ownerProfiles(account.id);
+        if (!profile) throw new Error("Expected a profile linked to the verified owner");
+        const categories = (await profileCategories()).slice(0, 3).map(({ id }) => id);
+        expect(categories).toHaveLength(3);
+        const changes = {
+          name: "Updated Realrank fixture",
+          description: "Profile test description",
+          categories,
+        };
+        await expect(saveOwnerProfile(randomUUID(), profile.id, changes)).resolves.toHaveProperty(
+          "error",
+        );
+        await expect(
+          saveOwnerProfile(account.id, profile.id, { ...changes, categories: [randomUUID()] }),
+        ).resolves.toHaveProperty("error");
+        await expect(publicProfile(profile.slug)).resolves.toHaveProperty("name", profile.name);
+        await expect(saveOwnerProfile(account.id, profile.id, changes)).resolves.toEqual({
+          slug: profile.slug,
+        });
+        await expect(saveOwnerProfile(account.id, profile.id, changes)).resolves.toEqual({
+          slug: profile.slug,
+        });
+        await expect(publicProfile(profile.slug)).resolves.toMatchObject({
+          name: changes.name,
+          description: changes.description,
+        });
+        expect((await publicProfile(profile.slug))?.category_ids).toEqual(
+          expect.arrayContaining(categories),
+        );
         await expect(verifyPaidOtp(session.token, "1234")).resolves.toBeNull();
       } finally {
         vi.unstubAllGlobals();
