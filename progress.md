@@ -100,4 +100,4 @@
 - Added the server-only provider adapter and staging environment placeholders.
 - Connected SMS verification to captured-payment onboarding. PostgreSQL enforces resend and verification limits, consumes the onboarding session, and creates a verified owner session.
 - Verified the migration and capture-to-owner flow against disposable PostgreSQL with simulated MSG91 responses, including duplicate sends, mismatched phone numbers, and replay.
-- Applied migration 0007 to realrank-staging and verified both MSG91 variables are scoped to Vercel Preview. Live SMS delivery still needs a test with an authorized phone.
+- Applied migration 0007 to realrank-staging and verified both MSG91 variables are scoped to Vercel Preview. Verified live SMS delivery and owner access on staging after moving Vercel Functions to Mumbai (`bom1`). See the [MSG91 troubleshooting guide](docs/msg91-otp-troubleshooting.md).
