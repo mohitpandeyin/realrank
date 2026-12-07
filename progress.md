@@ -112,3 +112,9 @@
 - Verified owners can edit a listing name, optional description, and one to three entity-wide discovery categories. The server checks ownership on save, preserves the listing URL, and keeps existing category selection timestamps.
 - Public profiles require published and approved status. Owners can preview their live listing and switch between listings when their account owns more than one.
 - This slice covers profile identity and editing. Portfolio, social links, city controls, the inline Index, and returning-owner sign-in are follow-up slices.
+
+### Returning-owner SMS sign-in
+
+- Added SMS sign-in at `/access` for owners with an active account and a verified phone. Successful verification creates an owner session and opens `/manage` without a new checkout.
+- Added migration `0008_owner_sign_in.sql` for browser-bound, expiring challenges, with a 60-second send cooldown, up to three sends per number per hour, and up to five verification attempts per challenge.
+- Applied migration 0008 to the staging database and verified row-level security. Live SMS delivery and sign-in on the profile Preview are pending.

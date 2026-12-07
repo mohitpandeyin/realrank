@@ -1,0 +1,50 @@
+"use server";
+
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+
+import { signInCookie, startOwnerSignIn, verifyOwnerSignIn } from "@/server/auth/owner-sign-in";
+import { ownerCookie } from "@/server/auth/paid-onboarding";
+import { isPaymentToken, makePaymentToken } from "@/server/payments/session-token";
+
+const cookieOptions = {
+  httpOnly: true,
+  sameSite: "lax",
+  secure: process.env.NODE_ENV === "production",
+} as const;
+
+type SendState = { message?: string; phone?: string };
+
+export async function sendSignInCode(previous: SendState, formData: FormData): Promise<SendState> {
+  const phone = formData.get("phone");
+  if (typeof phone !== "string" || !/^[6-9]\d{9}$/.test(phone))
+    return { message: "Enter a valid 10-digit mobile number." };
+  const jar = await cookies();
+  const existing = jar.get(signInCookie)?.value;
+  let challengeToken =
+    previous.phone === phone && isPaymentToken(existing) ? existing : makePaymentToken();
+  try {
+    const token = await startOwnerSignIn(`+91${phone}`);
+    if (token) challengeToken = token;
+  } catch {
+    // Return the same response for unknown accounts and provider failures.
+  }
+  jar.set(signInCookie, challengeToken, { ...cookieOptions, path: "/access", maxAge: 600 });
+  return {
+    phone,
+    message: "If this number is linked to an owner account, you’ll receive a code by SMS.",
+  };
+}
+
+export async function completeSignIn(_previous: string, formData: FormData) {
+  const jar = await cookies();
+  const token = jar.get(signInCookie)?.value;
+  const code = formData.get("code");
+  const invalid = "We couldn’t verify this code. Check the code or request a new one.";
+  if (!isPaymentToken(token) || typeof code !== "string") return invalid;
+  const owner = await verifyOwnerSignIn(token, code).catch(() => null);
+  if (!owner) return invalid;
+  jar.set(signInCookie, "", { ...cookieOptions, path: "/access", maxAge: 0 });
+  jar.set(ownerCookie, owner.token, { ...cookieOptions, path: "/", expires: owner.expiresAt });
+  redirect("/manage");
+}

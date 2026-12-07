@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 
+import { startOwnerSignIn, verifyOwnerSignIn } from "@/server/auth/owner-sign-in";
 import { readOwnerSession, sendPaidOtp, verifyPaidOtp } from "@/server/auth/paid-onboarding";
 import { createNewEntityCheckout } from "@/server/db/queries/payment-checkouts";
 import {
@@ -107,6 +108,27 @@ describe.skipIf(process.env.RR_TEST_PAYMENT_DB !== "1")(
         if (!owner) throw new Error("OTP did not create an owner session");
         const account = await readOwnerSession(owner.token);
         if (!account) throw new Error("Expected a valid owner session");
+        await expect(startOwnerSignIn("+918000000000")).resolves.toBeNull();
+        const [firstSignIn, secondSignIn] = await Promise.all([
+          startOwnerSignIn("+919999999990"),
+          startOwnerSignIn("+919999999990"),
+        ]);
+        const signIn = firstSignIn ?? secondSignIn;
+        expect([firstSignIn, secondSignIn].filter(Boolean)).toHaveLength(1);
+        if (!signIn) throw new Error("Expected a returning-owner challenge");
+        identifier = "919999999989";
+        await expect(verifyOwnerSignIn(signIn, "1234")).resolves.toBeNull();
+        identifier = "919999999990";
+        const returned = await Promise.all([
+          verifyOwnerSignIn(signIn, "1234"),
+          verifyOwnerSignIn(signIn, "1234"),
+        ]);
+        expect(returned.filter(Boolean)).toHaveLength(1);
+        const returningOwner = returned.find(Boolean);
+        if (!returningOwner) throw new Error("Expected a returning-owner session");
+        await expect(readOwnerSession(returningOwner.token)).resolves.toEqual(account);
+        await expect(verifyOwnerSignIn(signIn, "1234")).resolves.toBeNull();
+
         const [profile] = await ownerProfiles(account.id);
         if (!profile) throw new Error("Expected a profile linked to the verified owner");
         const categories = (await profileCategories()).slice(0, 3).map(({ id }) => id);

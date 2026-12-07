@@ -1,0 +1,10 @@
+.rrForm {
+  display: grid;
+  gap: var(--rr-space-3);
+  margin-top: var(--rr-space-5);
+}
+
+.rrForm p {
+  margin: 0;
+  color: var(--rr-color-muted);
+}
