@@ -61,3 +61,82 @@
   opacity: 0.65;
   cursor: wait;
 }
+
+.rrOnboarding {
+  display: grid;
+  width: min(calc(100% - 2 * var(--rr-gutter-mobile)), 42rem);
+  gap: var(--rr-space-3);
+  margin: var(--rr-space-7) auto;
+  overflow-wrap: anywhere;
+}
+
+.rrOnboarding .rrPayment {
+  width: 100%;
+  margin: 0;
+}
+
+.rrSuccessBanner {
+  display: flex;
+  align-items: center;
+  gap: var(--rr-space-3);
+  padding: var(--rr-space-4);
+  border: 1px solid color-mix(in srgb, var(--rr-color-success) 20%, var(--rr-color-success-bg));
+  border-radius: var(--rr-radius-3);
+  background: var(--rr-color-success-bg);
+}
+
+.rrSuccessIcon,
+.rrVerifiedIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  color: var(--rr-color-success);
+  border-radius: 50%;
+}
+
+.rrSuccessIcon {
+  width: 36px;
+  height: 36px;
+  background: var(--rr-color-surface);
+}
+
+.rrVerifiedCard {
+  display: grid;
+  justify-items: center;
+  gap: var(--rr-space-3);
+  padding: clamp(1rem, 5vw, 2.5rem);
+  border: 1px solid var(--rr-color-line);
+  border-radius: var(--rr-radius-4);
+  background: var(--rr-color-surface);
+  text-align: center;
+}
+
+.rrVerifiedCard h1 {
+  margin: 0;
+  font-size: clamp(1.6rem, 5vw, 2.3rem);
+  letter-spacing: -0.04em;
+}
+
+.rrVerifiedCard p {
+  margin: 0;
+  color: var(--rr-color-muted);
+}
+
+.rrVerifiedIcon {
+  width: 64px;
+  height: 64px;
+  background: var(--rr-color-success-bg);
+}
+
+.rrVerifiedActions {
+  display: flex;
+  justify-content: center;
+  gap: var(--rr-space-2);
+  margin-top: var(--rr-space-2);
+}
+
+.rrVerifiedActions > a {
+  min-width: 0;
+  padding-inline: clamp(0.5rem, 2vw, 1rem);
+  font-size: var(--rr-font-size-3);
+}

@@ -8,6 +8,7 @@ import {
   issueOnboardingSession,
   readOnboardingSession,
   readPaymentStatus,
+  readVerifiedOnboarding,
 } from "@/server/payments/payment-status";
 import { processRazorpayWebhook } from "@/server/payments/razorpay-webhook";
 import {
@@ -131,6 +132,13 @@ describe.skipIf(process.env.RR_TEST_PAYMENT_DB !== "1")(
 
         const [profile] = await ownerProfiles(account.id);
         if (!profile) throw new Error("Expected a profile linked to the verified owner");
+        await expect(readVerifiedOnboarding(session.token, randomUUID())).resolves.toBeNull();
+        await expect(readVerifiedOnboarding(makePaymentToken(), account.id)).resolves.toBeNull();
+        await expect(readVerifiedOnboarding(session.token, account.id)).resolves.toMatchObject({
+          slug: profile.slug,
+          city_name: "Indore",
+          published: true,
+        });
         const categories = (await profileCategories()).slice(0, 3).map(({ id }) => id);
         expect(categories).toHaveLength(3);
         const changes = {

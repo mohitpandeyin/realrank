@@ -80,3 +80,26 @@ export async function readOnboardingSession(token: string) {
   `);
   return result.rows[0] ?? null;
 }
+
+export async function readVerifiedOnboarding(token: string, ownerId: string) {
+  const result = await getDatabase().execute<{
+    public_name: string;
+    slug: string;
+    published: boolean;
+    city_name: string;
+    position: string | number | null;
+  }>(sql`
+    SELECT e.public_name, e.public_slug AS slug, city.canonical_name AS city_name, r.position,
+           (e.publication_status = 'PUBLISHED' AND e.moderation_status = 'APPROVED') AS published
+    FROM payment_success_sessions s
+    JOIN entities e ON e.id = s.entity_id
+    JOIN payments p ON p.id = s.payment_id AND p.entity_id = e.id
+    JOIN pending_checkouts c ON c.id = p.pending_checkout_id AND c.entity_id = e.id
+    JOIN cities city ON city.id = c.requested_city_id
+    LEFT JOIN public_city_rankings r ON r.city_id = city.id AND r.entity_id = e.id
+    WHERE s.token_hash = ${tokenDigest(token)} AND s.status = 'CONSUMED'
+      AND s.consumed_at > now() - interval '15 minutes' AND p.status = 'CAPTURED'
+      AND e.owner_account_id = ${ownerId}::uuid
+  `);
+  return result.rows[0] ?? null;
+}

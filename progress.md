@@ -117,4 +117,9 @@
 
 - Added SMS sign-in at `/access` for owners with an active account and a verified phone. Successful verification creates an owner session and opens `/manage` without a new checkout.
 - Added migration `0008_owner_sign_in.sql` for browser-bound, expiring challenges, with a 60-second send cooldown, up to three sends per number per hour, and up to five verification attempts per challenge.
-- Applied migration 0008 to the staging database and verified row-level security. Live SMS delivery and sign-in on the profile Preview are pending.
+- Applied migration 0008 to the staging database and verified row-level security. User verified live SMS sign-in on the owner-profile Preview and reached `/manage` without another checkout.
+
+### Post-payment verification confirmation
+
+- Restored the payment banner and the dedicated **Number verified** screen. It requires the verified owner session and the matching recently completed payment session.
+- **Complete profile** opens the editor for the listing from that payment. **View public listing** opens a published listing in a separate tab. Live Preview verification is pending.

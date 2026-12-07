@@ -34,6 +34,12 @@ export async function verifyOnboardingCode(_previous: string, formData: FormData
     path: "/",
     expires: owner.expiresAt,
   });
-  jar.set(onboardingCookie, "", { httpOnly: true, secure, path: "/onboarding", maxAge: 0 });
-  redirect("/manage");
+  jar.set(onboardingCookie, token, {
+    httpOnly: true,
+    secure,
+    sameSite: "lax",
+    path: "/onboarding",
+    maxAge: 900,
+  });
+  redirect("/onboarding/verified");
 }
