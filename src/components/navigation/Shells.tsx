@@ -1,17 +1,10 @@
-import {
-  BarChart3,
-  ChevronDown,
-  CircleUserRound,
-  HelpCircle,
-  Home,
-  MapPin,
-  UserRound,
-} from "lucide-react";
+import { ChevronDown, HelpCircle, MapPin } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { BrandLogo } from "@/components/brand/BrandLogo";
 
+import { OwnerNavigation } from "./OwnerNavigation";
 import styles from "./Shells.module.css";
 
 type ShellProps = Readonly<{ children: ReactNode }>;
@@ -22,7 +15,7 @@ export function PublicShell({
   profile = false,
 }: ShellProps & { home?: boolean; profile?: boolean }) {
   return (
-    <div className={styles.rrAppShell}>
+    <div className={profile ? styles.rrProfileShell : styles.rrAppShell}>
       <header className={home ? styles.rrHomeHeader : styles.rrStickyHeader}>
         <nav className={styles.rrHeaderInner} aria-label="Public navigation">
           <BrandLogo />
@@ -82,14 +75,6 @@ export function TransactionShell({ children }: ShellProps) {
   );
 }
 
-const ownerItems = [
-  { href: "/", label: "Home", icon: Home },
-  { href: "/manage", label: "Profile", icon: UserRound },
-  { href: "/manage#realrank-index", label: "Position", icon: MapPin },
-  { href: "/manage/insights", label: "Insights", icon: BarChart3 },
-  { href: "/manage?panel=account", label: "Account", icon: CircleUserRound },
-] as const;
-
 export function OwnerShell({ children }: ShellProps) {
   return (
     <div className={styles.rrOwnerShell}>
@@ -103,14 +88,7 @@ export function OwnerShell({ children }: ShellProps) {
         </nav>
       </header>
       <main className={styles.rrOwnerMain}>{children}</main>
-      <nav className={styles.rrOwnerNavigation} aria-label="Owner navigation">
-        {ownerItems.map(({ href, label, icon: Icon }) => (
-          <Link href={href} key={label}>
-            <Icon aria-hidden="true" size={20} />
-            <span>{label}</span>
-          </Link>
-        ))}
-      </nav>
+      <OwnerNavigation />
     </div>
   );
 }

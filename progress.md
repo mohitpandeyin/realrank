@@ -123,3 +123,11 @@
 
 - Restored the payment banner and the dedicated **Number verified** screen. It requires the verified owner session and the matching recently completed payment session.
 - **Complete profile** opens the editor for the listing from that payment. **View public listing** opens a published listing in a separate tab. Live Preview verification is pending.
+- On 8 Dec 2026, the user reported reaching **Number verified** on `staging.realrank.in`. The signed-in `/manage` page was verified on that domain and still serves the profile placeholder. The owner-profile Preview remains the target for testing the new editor and confirmation actions together.
+- On the owner-profile Preview, verified that Test Realty loads in the signed-in owner view with **Edit profile** and **View public listing**, and that the public page displays **Phone verified** and all three selected categories. The checkout and save actions were not replayed during this check.
+- The user confirmed that saving a profile edit on the owner-profile Preview updates the public listing. Owner-to-public profile editing passed user acceptance testing.
+
+### Profile UI alignment
+
+- Matched the shared profile identity to the approved public and owner wireframes for width, gutters, avatar, title, verification, category spacing and outlined owner actions. Matched the fixed owner navigation and current-page styling.
+- Verified the public and signed-in profile routes against local fixtures at 320, 375, 768 and 1440px, including a long name, dialog dismissal and fixed navigation. Production build, typecheck, targeted lint and unit tests passed. Repository-wide lint still reports warnings in the unrelated modernize hook.
