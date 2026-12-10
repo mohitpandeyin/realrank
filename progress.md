@@ -4,9 +4,9 @@
 
 **Current branch:** `codex/milestone-2-owner-profile`
 
-**Current milestone:** Milestone 2 — Profiles and portfolio
+**Current milestone:** Milestone 4 — Insights and support
 
-**Current slice:** Shared Portfolio grid, private draft composer and public detail
+**Current slice:** Combined Help & Support with private issue reporting
 
 ## Completed
 
@@ -174,3 +174,10 @@
 - Added the paid-slot checkout after all available slots are in use. Checkout uses a server-configured price and itemizes the fee as `CITY_SLOT_PURCHASE`. Confirmed capture creates a reusable entitlement without adding Rank credit. If the selected city becomes unavailable during checkout, the paid slot remains available for a different live city.
 - Verified the fourth slot, duplicate-event safety, unchanged Rank total and no repeat onboarding against disposable PostgreSQL. Fixed a returning-owner verification race found by the same suite by checking the active provider request under lock.
 - Scoped the ₹10 Test Mode fee to the owner-profile Vercel Preview branch. The live fee remains unset pending product approval.
+- Verified a ₹10 Razorpay Test Mode capture on the owner-profile Preview. Test Realty had four active cities after checkout, including Jaipur, and its shared Rank total stayed at ₹2,010.
+
+### Help & Support
+
+- Replaced the Help placeholder with a combined FAQ and reporting page. A successful submission returns a support reference. Payment links attach checkout context only when the browser can access that checkout, and signed-in reports retain the verified owner account.
+- The report migration adds private ticket storage. Staff handling and private screenshot uploads are pending.
+- Verified locally that the payment context reveals the order field, other issue types hide it, and a browser submission returns a reference. The database test verified private table access and concurrent submission limits. Applied migration 0012 to Supabase staging with RLS enabled and API role grants revoked. Browser validation on the Vercel Preview follows.

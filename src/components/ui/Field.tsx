@@ -5,6 +5,10 @@ export function Input(props: Omit<ComponentProps<"input">, "className">) {
   return <input {...props} className={styles.rrControl} />;
 }
 
+export function Select(props: Omit<ComponentProps<"select">, "className">) {
+  return <select {...props} className={styles.rrControl} />;
+}
+
 export function Textarea(props: Omit<ComponentProps<"textarea">, "className">) {
   return <textarea {...props} className={styles.rrControl} />;
 }

@@ -28,7 +28,7 @@ export default async function PaymentStatusPage({ searchParams }: PageProps<"/pa
           Open payment status from the browser where you started checkout. If money was deducted,
           contact support before paying again.
         </p>
-        <Link href="/help">Get help</Link>
+        <Link href="/help?context=payment">Get help</Link>
       </section>
     );
   }
@@ -83,7 +83,7 @@ export default async function PaymentStatusPage({ searchParams }: PageProps<"/pa
           <button className={styles.rrPrimary}>Complete your profile</button>
         </form>
       )}
-      <Link href="/help">Get help</Link>
+      <Link href={`/help?context=payment&checkout=${checkout}#rr-report-issue`}>Get help</Link>
     </section>
   );
 }
