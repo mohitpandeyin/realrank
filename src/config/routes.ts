@@ -34,7 +34,6 @@ export const routeRegistry = {
 export const permanentRedirects = [
   { source: "/faq", destination: "/help" },
   { source: "/contact", destination: "/help?intent=report" },
-  { source: "/indore", destination: "/" },
 ] as const;
 
 export const reservedCitySlugs = new Set([

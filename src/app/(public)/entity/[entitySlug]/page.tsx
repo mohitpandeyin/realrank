@@ -4,8 +4,10 @@ import { cache } from "react";
 
 import { PublicShell } from "@/components/navigation/Shells";
 import { ButtonLink } from "@/components/ui/Button";
+import { PortfolioGrid } from "@/features/portfolio/PortfolioGrid";
 import { ProfileView } from "@/features/profile/ProfileView";
 import styles from "@/features/profile/Profile.module.css";
+import { publicPortfolio } from "@/server/db/queries/portfolio";
 import { publicProfile } from "@/server/db/queries/profiles";
 
 type EntityPageProps = { params: Promise<{ entitySlug: string }> };
@@ -21,6 +23,7 @@ export default async function EntityPage({ params }: EntityPageProps) {
   const profile = await getProfile((await params).entitySlug);
   if (!profile) notFound();
 
+  const items = await publicPortfolio(profile.id);
   const contact =
     profile.method === "WHATSAPP"
       ? `https://wa.me/${profile.phone.slice(1)}`
@@ -36,6 +39,7 @@ export default async function EntityPage({ params }: EntityPageProps) {
             </ButtonLink>
           }
         />
+        <PortfolioGrid items={items} entitySlug={profile.slug} />
       </div>
     </PublicShell>
   );

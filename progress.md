@@ -1,12 +1,12 @@
 # Realrank implementation progress
 
-**Last updated:** 4 December 2026
+**Last updated:** 10 December 2026
 
-**Current branch:** `codex/milestone-1-razorpay-test`
+**Current branch:** `codex/milestone-2-owner-profile`
 
-**Current milestone:** Milestone 1 — Revenue and ownership vertical slice
+**Current milestone:** Milestone 2 — Profiles and portfolio
 
-**Current slice:** Payment status and ownership onboarding handoff
+**Current slice:** Shared Portfolio grid, private draft composer and public detail
 
 ## Completed
 
@@ -56,7 +56,7 @@
 ## Locked implementation decisions
 
 - Keep the existing foundation; do not restart from a basic scaffold.
-- Build one complete vertical slice at a time and stop for review between slices.
+- Build and validate in vertical slices. The user will review after the MVP is complete.
 - PostgreSQL remains authoritative for public ranking data and transactional state.
 - Server Components remain the default; browser code is added only for real interaction.
 - Use MSG91 behind an `OtpProvider` boundary rather than coupling account logic to its API.
@@ -131,3 +131,25 @@
 
 - Matched the shared profile identity to the approved public and owner wireframes for width, gutters, avatar, title, verification, category spacing and outlined owner actions. Matched the fixed owner navigation and current-page styling.
 - Verified the public and signed-in profile routes against local fixtures at 320, 375, 768 and 1440px, including a long name, dialog dismissal and fixed navigation. Production build, typecheck, targeted lint and unit tests passed. Repository-wide lint still reports warnings in the unrelated modernize hook.
+
+### Portfolio foundation
+
+- Added a shared responsive grid for approved public projects and owner portfolio items. Existing items retain their URLs and lead to the public item detail route.
+- Owners can create and edit private project drafts. Server writes check the active owner session and entity ownership. Public reads require approval and publication on both the item and the entity.
+- Verified with a disposable PostgreSQL database that an owner can create and edit a draft, the draft stays private, and an approved project opens at its existing detail URL. Checked the two-column mobile grid and three-column desktop grid at 320, 375, 768 and 1440px.
+- Added optional city and locality to the composer. The city selector uses the entity’s active cities, and the server rechecks eligibility when saving.
+- Added optional category, dependent property type and purpose, and area under **Add more details**. The database preserves the submitted unit and stores canonical square metres. Approved detail pages display the available facts.
+- Added supported residential room configurations and multi-select plot use. Both are displayed as facts on approved public items.
+- Added draft submission with an active-city check, owner-visible return reasons, and an audited operator approval path. Tested submission, return, editing, re-submission and approval against local PostgreSQL.
+- Implemented optional multi-photo uploads on saved drafts with private R2 objects, capped image dimensions, WebP conversion and approval-gated access. Live upload verification is pending private R2 bucket configuration. See [Portfolio operations](docs/portfolio-operations.md).
+- The staff review UI remains part of the admin milestone.
+
+### City discovery and owner position
+
+- Added canonical live-city and category routes and switched the homepage to a live-city chooser when two or more cities are live. Unknown routes return 404. City and category pages remain `noindex` until the launch content threshold is set.
+- City filters and claim links stay within the selected city. The hero uses the city-wide leader for the #1 amount even when the index is filtered.
+- Added an owner-only Realrank Index below Portfolio, using the shared Rank total and each active city’s public position. Owner top-ups, city-slot management, and self-service city opening remain in Milestone 3.
+- Verified the one- and two-city homepage behavior, category routing, unknown routes, and mobile layout with seeded PostgreSQL.
+- Created the private `realrank-staging-portfolio` R2 bucket. Confirmed PUT CORS for `staging.realrank.in` and the owner-profile branch alias, and a one-day lifecycle rule scoped to `pending/`. Bucket-scoped credentials and the live upload test remain pending.
+- Applied migration `0009` to Supabase staging. Supabase had granted direct execution through its default grants. Revoked those grants in staging and added explicit revocation to the migration. Verified `anon`, `authenticated`, and `service_role` are denied execution.
+- Added owner assignment to already-live cities using an unused included slot. Concurrent assignments serialize per entity and do not touch the Rank ledger. A two-request browser test confirmed that only one city could take the last included slot. City reassignment, paid slots, and opening new cities remain pending.

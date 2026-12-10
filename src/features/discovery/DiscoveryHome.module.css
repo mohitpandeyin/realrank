@@ -582,3 +582,25 @@
     transition: none;
   }
 }
+
+.rrLiveCities {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 250px));
+  gap: var(--rr-space-3);
+  margin-top: var(--rr-space-5);
+  padding: 0;
+  list-style: none;
+}
+
+.rrLiveCities a {
+  width: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--rr-space-1);
+  font-weight: 650;
+}
+
+.rrLiveCities small {
+  color: var(--rr-color-muted);
+  font-weight: 400;
+}

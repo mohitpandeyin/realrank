@@ -24,6 +24,8 @@
     "validate": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm db:verify && pnpm db:verify:upgrade && pnpm build && pnpm security:client-bundle"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1187.0",
+    "@aws-sdk/s3-request-presigner": "^3.1187.0",
     "drizzle-orm": "0.45.4",
     "lucide-react": "1.73.0",
     "next": "16.4.6",
@@ -31,6 +33,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "0.0.1",
+    "sharp": "0.35.5",
     "zod": "4.6.7"
   },
   "devDependencies": {

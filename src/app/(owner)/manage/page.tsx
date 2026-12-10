@@ -2,9 +2,15 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { ButtonLink } from "@/components/ui/Button";
+import { OwnerCities } from "@/features/position/OwnerCities";
+import { OwnerPosition } from "@/features/position/OwnerPosition";
 import { ProfileEditor } from "@/features/profile/ProfileEditor";
+import { PortfolioGrid } from "@/features/portfolio/PortfolioGrid";
 import { ProfileView } from "@/features/profile/ProfileView";
 import styles from "@/features/profile/Profile.module.css";
+import { ownerCityChoices } from "@/server/db/queries/owner-cities";
+import { getOwnerPosition } from "@/server/db/queries/owner-position";
+import { ownerPortfolio, portfolioOptions } from "@/server/db/queries/portfolio";
 import { ownerCookie, readOwnerSession } from "@/server/auth/paid-onboarding";
 import { ownerProfiles, profileCategories } from "@/server/db/queries/profiles";
 import { isPaymentToken } from "@/server/payments/session-token";
@@ -31,7 +37,13 @@ export default async function ManagePage({
       </section>
     );
 
-  const options = await profileCategories();
+  const [options, items, projectOptions, index, choices] = await Promise.all([
+    profileCategories(),
+    ownerPortfolio(owner.id, profile.id),
+    portfolioOptions(owner.id, profile.id),
+    getOwnerPosition(owner.id, profile.id),
+    ownerCityChoices(owner.id, profile.id),
+  ]);
   return (
     <div className={styles.rrProfile}>
       {profiles.length > 1 && (
@@ -67,6 +79,15 @@ export default async function ManagePage({
           </>
         }
       />
+      <PortfolioGrid
+        items={items}
+        entitySlug={profile.slug}
+        owner={{ entityId: profile.id, options: projectOptions }}
+      />
+      <OwnerPosition index={index} />
+      {profile.published && (
+        <OwnerCities key={profile.id} entityId={profile.id} choices={choices} />
+      )}
     </div>
   );
 }

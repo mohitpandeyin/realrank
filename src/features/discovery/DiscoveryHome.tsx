@@ -60,26 +60,30 @@ function initials(name: string): string {
     .join("");
 }
 
-function filterHref(filter: DiscoveryFilter | null): string {
-  return filter
-    ? `/?category=${encodeURIComponent(filter.slug)}#realrank-index`
-    : "/#realrank-index";
+function filterHref(filter: DiscoveryFilter | null, cityPath: string, canonical: boolean): string {
+  if (!filter) return `${cityPath}#realrank-index`;
+  const slug = encodeURIComponent(filter.slug);
+  return canonical
+    ? `${cityPath}/category/${slug}#realrank-index`
+    : `${cityPath}?category=${slug}#realrank-index`;
 }
 
 function FilterLink({
   filter,
   active,
   compact = false,
+  href,
 }: {
   filter: DiscoveryFilter;
   active: boolean;
   compact?: boolean;
+  href: string;
 }) {
   const Icon = filterIcons[filter.code] ?? Grid2X2;
   return (
     <Link
       className={`${styles.rrFilter} ${compact ? styles.rrFilterCompact : ""}`}
-      href={filterHref(filter)}
+      href={href}
       aria-label={filter.name}
       aria-current={active ? "page" : undefined}
     >
@@ -89,14 +93,23 @@ function FilterLink({
   );
 }
 
-function EntityCard({ entity, citySlug }: { entity: DiscoveryEntity; citySlug: string }) {
+function EntityCard({
+  entity,
+  citySlug,
+  claimPath,
+}: {
+  entity: DiscoveryEntity;
+  citySlug: string;
+  claimPath: string;
+}) {
   const isWhatsapp = entity.contactMethod === "WHATSAPP";
   const ContactIcon = isWhatsapp ? MessageCircle : Phone;
   const normalizedPhone = entity.contactPhoneE164.replace(/\D/g, "");
   const contactHref = isWhatsapp
     ? `https://wa.me/${normalizedPhone}`
     : `tel:${entity.contactPhoneE164}`;
-  const claimAmountRupees = entity.rankTotalPaise / 100n + 1n;
+  const nextRupee = entity.rankTotalPaise / 100n + 1n;
+  const claimAmountRupees = nextRupee < 10n ? 10n : nextRupee;
 
   return (
     <article
@@ -141,7 +154,7 @@ function EntityCard({ entity, citySlug }: { entity: DiscoveryEntity; citySlug: s
         </span>
         <Link
           className={styles.rrClaim}
-          href={`/?amount=${claimAmountRupees.toString()}#rr-entry-form`}
+          href={`${claimPath}?amount=${claimAmountRupees.toString()}#rr-entry-form`}
           aria-label={`Set Rank Amount to claim position ${entity.position} in ${citySlug}`}
         >
           Claim #{entity.position}
@@ -154,15 +167,15 @@ function EntityCard({ entity, citySlug }: { entity: DiscoveryEntity; citySlug: s
 export function DiscoveryHome({
   discovery,
   initialAmountRupees,
+  cityPath = "/",
 }: {
   discovery: PublicDiscovery;
   initialAmountRupees: string;
+  cityPath?: string;
 }) {
   const primaryFilters = discovery.filters.filter((filter) => filter.group === "PRIMARY");
   const moreFilters = discovery.filters.filter((filter) => filter.group === "MORE");
-  const firstPlaceAmountRupees = discovery.entities[0]
-    ? (discovery.entities[0].rankTotalPaise / 100n + 1n).toString()
-    : "10";
+  const canonicalFilters = cityPath !== "/";
 
   return (
     <>
@@ -183,7 +196,7 @@ export function DiscoveryHome({
         <ListingEntryForm
           citySlug={discovery.city.slug}
           initialAmountRupees={initialAmountRupees}
-          firstPlaceAmountRupees={firstPlaceAmountRupees}
+          firstPlaceAmountRupees={discovery.firstPlaceAmountRupees}
         />
       </section>
 
@@ -204,7 +217,7 @@ export function DiscoveryHome({
           <div className={styles.rrFilterRail} aria-label="Filter the Realrank Index by category">
             <Link
               className={styles.rrFilter}
-              href={filterHref(null)}
+              href={filterHref(null, cityPath, canonicalFilters)}
               aria-current={discovery.activeFilterSlug === null ? "page" : undefined}
             >
               <Grid2X2 aria-hidden="true" size={17} />
@@ -214,6 +227,7 @@ export function DiscoveryHome({
               <FilterLink
                 key={filter.code}
                 filter={filter}
+                href={filterHref(filter, cityPath, canonicalFilters)}
                 active={discovery.activeFilterSlug === filter.slug}
               />
             ))}
@@ -229,6 +243,7 @@ export function DiscoveryHome({
                     <FilterLink
                       key={filter.code}
                       filter={filter}
+                      href={filterHref(filter, cityPath, canonicalFilters)}
                       compact
                       active={discovery.activeFilterSlug === filter.slug}
                     />
@@ -259,7 +274,7 @@ export function DiscoveryHome({
                       <span>Positions 4 onward</span>
                     </div>
                   ) : null}
-                  <EntityCard entity={entity} citySlug={discovery.city.slug} />
+                  <EntityCard entity={entity} citySlug={discovery.city.slug} claimPath={cityPath} />
                 </div>
               ))
             )}

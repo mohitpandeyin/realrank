@@ -29,6 +29,7 @@ export type PublicDiscovery = Readonly<{
   city: Readonly<{ id: string; name: string; slug: string }>;
   filters: readonly DiscoveryFilter[];
   activeFilterSlug: string | null;
+  firstPlaceAmountRupees: string;
   entities: readonly DiscoveryEntity[];
 }>;
 
@@ -121,7 +122,18 @@ function emptyDiscovery(filterSlug: string | null): PublicDiscovery {
     filters: defaultFilters,
     activeFilterSlug,
     entities: [],
+    firstPlaceAmountRupees: "10",
   };
+}
+
+export async function liveDiscoveryCities(): Promise<(CityRow & { state: string })[]> {
+  if (!process.env.DATABASE_URL && process.env.NODE_ENV !== "production") return [];
+  return (
+    await getDatabase().execute<CityRow & { state: string }>(sql`
+    SELECT id::text, canonical_name AS name, slug, state_name AS state FROM cities
+    WHERE realrank_status = 'LIVE' ORDER BY canonical_name, slug
+  `)
+  ).rows;
 }
 
 export async function getPublicDiscovery(
@@ -224,8 +236,19 @@ export async function getPublicDiscovery(
     ORDER BY rankings.position
   `);
 
+  const leader = activeFilterSlug
+    ? (
+        await database.execute<{ total: string }>(sql`
+        SELECT shared_total_ranking_credit_paise AS total FROM public_city_rankings
+        WHERE city_id = ${city.id}::uuid AND position = 1
+      `)
+      ).rows[0]?.total
+    : entityResult.rows[0]?.rank_total_paise;
+  const amount = leader === undefined ? 10n : BigInt(leader) / 100n + 1n;
+
   return {
     city,
+    firstPlaceAmountRupees: (amount < 10n ? 10n : amount).toString(),
     filters,
     activeFilterSlug,
     entities: entityResult.rows.map((entity) => ({

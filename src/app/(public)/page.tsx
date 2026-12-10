@@ -1,37 +1,66 @@
 import type { Metadata } from "next";
-
+import { redirect } from "next/navigation";
 import { PublicShell } from "@/components/navigation/Shells";
+import { ButtonLink } from "@/components/ui/Button";
+import { FoundationPage } from "@/components/ui/FoundationPage";
 import { DiscoveryHome } from "@/features/discovery/DiscoveryHome";
-import { getPublicDiscovery } from "@/server/db/queries/public-discovery";
+import styles from "@/features/discovery/DiscoveryHome.module.css";
+import { initialRankAmount } from "@/features/discovery/rank-amount";
+import { getPublicDiscovery, liveDiscoveryCities } from "@/server/db/queries/public-discovery";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Real Estate Companies & Marketers in Indore",
+type HomeProps = {
+  searchParams: Promise<{ amount?: string | string[]; category?: string | string[] }>;
 };
 
-type HomePageProps = {
-  searchParams: Promise<{
-    amount?: string | string[];
-    category?: string | string[];
-  }>;
-};
-
-function initialRankAmount(value: string | string[] | undefined): string {
-  const candidate = Array.isArray(value) ? value[0] : value;
-  if (!candidate || !/^[0-9]{1,9}$/.test(candidate)) return "10";
-
-  const amount = BigInt(candidate);
-  return amount >= 10n ? amount.toString() : "10";
+export async function generateMetadata({ searchParams }: HomeProps): Promise<Metadata> {
+  const [cities, filters] = await Promise.all([liveDiscoveryCities(), searchParams]);
+  return {
+    title:
+      cities.length > 1
+        ? "Choose a city"
+        : `Real Estate Companies & Marketers in ${cities[0]?.name ?? "Indore"}`,
+    alternates: { canonical: "/" },
+    robots: filters.category || filters.amount ? { index: false } : undefined,
+  };
 }
 
-export default async function HomePage({ searchParams }: HomePageProps) {
-  const { amount, category } = await searchParams;
+export default async function HomePage({ searchParams }: HomeProps) {
+  const [{ amount, category }, cities] = await Promise.all([searchParams, liveDiscoveryCities()]);
   const requestedFilter = Array.isArray(category) ? category[0] : category;
-  const discovery = await getPublicDiscovery("indore", requestedFilter ?? null);
-
+  if (cities.length > 1 && (amount || category)) {
+    const city = cities.find(({ slug }) => slug === "indore") ?? cities[0];
+    const query = new URLSearchParams();
+    if (amount) query.set("amount", initialRankAmount(amount));
+    if (requestedFilter) query.set("category", requestedFilter);
+    redirect(`/${city.slug}?${query}`);
+  }
+  if (cities.length > 1)
+    return (
+      <PublicShell>
+        <FoundationPage
+          eyebrow="Realrank Index"
+          title="Choose your city"
+          description="Explore local real estate companies and marketers."
+        >
+          <ul className={styles.rrLiveCities} aria-label="Live cities">
+            {cities.map(({ slug, name, state }) => (
+              <li key={slug}>
+                <ButtonLink href={`/${slug}`}>
+                  {name}
+                  <small>{state}</small>
+                </ButtonLink>
+              </li>
+            ))}
+          </ul>
+        </FoundationPage>
+      </PublicShell>
+    );
+  const slug = cities[0]?.slug ?? "indore";
+  const discovery = await getPublicDiscovery(slug, requestedFilter ?? null);
   return (
-    <PublicShell home>
+    <PublicShell home city={discovery.city.name}>
       <DiscoveryHome discovery={discovery} initialAmountRupees={initialRankAmount(amount)} />
     </PublicShell>
   );

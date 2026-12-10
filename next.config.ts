@@ -7,7 +7,6 @@ const nextConfig: NextConfig = {
     return [
       { source: "/faq", destination: "/help", permanent: true },
       { source: "/contact", destination: "/help?intent=report", permanent: true },
-      { source: "/indore", destination: "/", permanent: true },
     ];
   },
 };

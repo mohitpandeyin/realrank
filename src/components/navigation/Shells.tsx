@@ -13,7 +13,9 @@ export function PublicShell({
   children,
   home = false,
   profile = false,
-}: ShellProps & { home?: boolean; profile?: boolean }) {
+  city = "Indore",
+  cityHref = "#realrank-index",
+}: ShellProps & { home?: boolean; profile?: boolean; city?: string; cityHref?: string }) {
   return (
     <div className={profile ? styles.rrProfileShell : styles.rrAppShell}>
       <header className={home ? styles.rrHomeHeader : styles.rrStickyHeader}>
@@ -27,11 +29,11 @@ export function PublicShell({
                 <Link href="/access">Login</Link>
                 <Link
                   className={styles.rrCityLink}
-                  href="#realrank-index"
-                  aria-label="Current city: Indore"
+                  href={cityHref}
+                  aria-label={`Current city: ${city}`}
                 >
                   <MapPin aria-hidden="true" size={17} />
-                  <span>Indore</span>
+                  <span>{city}</span>
                   <ChevronDown aria-hidden="true" size={15} />
                 </Link>
               </>

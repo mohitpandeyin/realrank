@@ -1,0 +1,81 @@
+.section {
+  margin-top: var(--rr-space-8);
+  scroll-margin-top: calc(74px + var(--rr-space-4));
+}
+
+.section h2 {
+  margin: 0;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  letter-spacing: -0.035em;
+}
+
+.section p {
+  color: var(--rr-color-muted);
+}
+
+.total {
+  display: grid;
+  gap: var(--rr-space-1);
+  margin-block: var(--rr-space-4);
+}
+
+.total strong {
+  font-size: clamp(1.75rem, 5vw, 3rem);
+  color: var(--rr-color-text);
+}
+
+.section ul {
+  margin: 0;
+  padding: 0;
+  max-width: 32rem;
+  list-style: none;
+}
+
+.section li {
+  min-height: var(--rr-control-min);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--rr-space-2);
+}
+
+.section a {
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--rr-control-min);
+}
+
+@media (max-width: 680px) {
+  .section {
+    margin-top: var(--rr-space-7);
+  }
+}
+
+.section summary {
+  min-height: var(--rr-control-min);
+  align-content: center;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.cityForm {
+  display: grid;
+  max-width: 24rem;
+  gap: var(--rr-space-2);
+}
+
+.cityForm select {
+  min-height: var(--rr-control-min);
+  width: 100%;
+  border: 1px solid var(--rr-color-line);
+  border-radius: var(--rr-radius-1);
+  background: var(--rr-color-surface);
+  color: var(--rr-color-text);
+  padding-inline: var(--rr-space-3);
+  font: inherit;
+}
+
+.cityForm button {
+  justify-self: start;
+}
