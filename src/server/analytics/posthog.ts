@@ -98,11 +98,12 @@ export async function queryInsights(
   const first = z.iso.date().parse(from);
   const last = z.iso.date().parse(to);
   const title = "Realrank owner insights";
+  const reportDate = "toDate(toTimeZone(timestamp, 'Asia/Kolkata'))";
   const query = `
-    SELECT toString(toDate(timestamp, 'Asia/Kolkata')), event, count()
+    SELECT toString(${reportDate}), event, count()
     FROM events WHERE properties.entity_id = '${entityId}'
     AND properties.schema_version = 1
-    AND toDate(timestamp, 'Asia/Kolkata') BETWEEN toDate('${first}') AND toDate('${last}')
+    AND ${reportDate} BETWEEN toDate('${first}') AND toDate('${last}')
     AND event IN ('entity_profile_viewed','portfolio_item_viewed','contact_clicked')
     ${itemId ? `AND properties.item_id = '${itemId}'` : ""}
     GROUP BY 1, 2 ORDER BY 1 LIMIT 300
@@ -114,7 +115,10 @@ export async function queryInsights(
     signal: AbortSignal.timeout(6000),
     cache: "no-store",
   });
-  if (!response.ok) throw new Error("Analytics query rejected");
+  if (!response.ok) {
+    console.warn("PostHog Insights query failed", { status: response.status });
+    throw new Error("Analytics query rejected");
+  }
   const { results } = rowsSchema.parse(await response.json());
   const totals = { entity_profile_viewed: 0, portfolio_item_viewed: 0, contact_clicked: 0 };
   const points = new Map<string, number>();

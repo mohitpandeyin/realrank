@@ -68,6 +68,7 @@ it("queries only the scoped entity and project and maps daily counts", async () 
     item,
   );
   const query = JSON.parse(String(fetcher.mock.calls[0][1]?.body)).query.query;
+  expect(query.match(/toDate\(toTimeZone\(timestamp, 'Asia\/Kolkata'\)\)/g)).toHaveLength(2);
   expect(query).toContain(`properties.entity_id = '${entity}'`);
   expect(query).toContain(`properties.item_id = '${item}'`);
   expect(data?.points.get("2026-12-09")).toBe(9);
