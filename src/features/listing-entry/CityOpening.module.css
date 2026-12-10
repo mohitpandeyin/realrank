@@ -1,0 +1,58 @@
+.dialog {
+  width: min(calc(100% - 2 * var(--rr-gutter-mobile)), 34rem);
+  max-height: calc(100dvh - 2 * var(--rr-gutter-mobile));
+  color: var(--rr-color-text);
+  background: var(--rr-color-surface);
+  border: 1px solid var(--rr-color-line);
+  border-radius: var(--rr-radius-4);
+  padding: var(--rr-space-5);
+}
+
+.dialog::backdrop {
+  background: rgb(32 32 30 / 45%);
+}
+
+.dialog > p {
+  color: var(--rr-color-muted);
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--rr-space-3);
+}
+
+.heading h2 {
+  margin: 0;
+}
+
+.heading button {
+  width: var(--rr-control-min);
+  height: var(--rr-control-min);
+  padding: 0;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.cityPicker {
+  display: grid;
+  gap: var(--rr-space-2);
+  margin-bottom: var(--rr-space-3);
+}
+
+.cityPicker input,
+.cityPicker select {
+  width: 100%;
+  min-height: var(--rr-control-min);
+  border: 1px solid var(--rr-color-line);
+  background: var(--rr-color-surface);
+  color: var(--rr-color-text);
+  border-radius: var(--rr-radius-1);
+  padding: var(--rr-space-2) var(--rr-space-3);
+  font: inherit;
+}
+
+.cityPicker small {
+  color: var(--rr-color-muted);
+}

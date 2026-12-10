@@ -257,3 +257,7 @@
     text-align: left;
   }
 }
+
+.rrEntryGrid.rrEntryGridCompact {
+  grid-template-columns: minmax(0, 1fr);
+}

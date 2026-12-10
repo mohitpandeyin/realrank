@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { PublicShell } from "@/components/navigation/Shells";
 import { ButtonLink } from "@/components/ui/Button";
 import { FoundationPage } from "@/components/ui/FoundationPage";
+import { CityOpening } from "@/features/listing-entry/CityOpening";
 import { DiscoveryHome } from "@/features/discovery/DiscoveryHome";
 import styles from "@/features/discovery/DiscoveryHome.module.css";
 import { initialRankAmount } from "@/features/discovery/rank-amount";
@@ -54,6 +55,7 @@ export default async function HomePage({ searchParams }: HomeProps) {
               </li>
             ))}
           </ul>
+          <CityOpening />
         </FoundationPage>
       </PublicShell>
     );
@@ -61,7 +63,11 @@ export default async function HomePage({ searchParams }: HomeProps) {
   const discovery = await getPublicDiscovery(slug, requestedFilter ?? null);
   return (
     <PublicShell home city={discovery.city.name}>
-      <DiscoveryHome discovery={discovery} initialAmountRupees={initialRankAmount(amount)} />
+      <DiscoveryHome
+        discovery={discovery}
+        initialAmountRupees={initialRankAmount(amount)}
+        cityOpening={<CityOpening />}
+      />
     </PublicShell>
   );
 }

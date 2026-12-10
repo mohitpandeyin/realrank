@@ -10,10 +10,18 @@ import type { ListingEntryState } from "./types";
 import { listingEntrySchema } from "./validation";
 
 export async function startListingCheckout(
-  citySlug: string,
+  citySlug: string | null,
   _previousState: ListingEntryState,
   formData: FormData,
 ): Promise<ListingEntryState> {
+  const selectedCity = citySlug ?? formData.get("citySlug");
+  if (
+    typeof selectedCity !== "string" ||
+    !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(selectedCity) ||
+    selectedCity.length > 120
+  ) {
+    return { status: "error", message: "Choose a city from the search results." };
+  }
   const parsed = listingEntrySchema.safeParse({
     entityName: formData.get("entityName"),
     contactNumber: formData.get("contactNumber"),
@@ -41,7 +49,8 @@ export async function startListingCheckout(
     publicKeyId = razorpay.publicKeyId;
     checkout = await createNewEntityCheckout(
       {
-        citySlug,
+        citySlug: selectedCity,
+        requestCityOpening: citySlug === null,
         entityName: parsed.data.entityName,
         contactPhoneE164: `+91${parsed.data.contactNumber}`,
         amountRupees: BigInt(parsed.data.rankAmount),

@@ -8,6 +8,7 @@ export function useRazorpayCheckout(
   checkoutDetails: ListingCheckout | undefined,
   description: string,
   contact?: string,
+  beforeOpen?: () => void,
 ) {
   const router = useRouter();
   const [checkoutMessage, setCheckoutMessage] = useState<string | null>(null);
@@ -46,6 +47,7 @@ export function useRazorpayCheckout(
         },
       });
       openedOrderId.current = checkoutDetails.orderId;
+      beforeOpen?.();
       checkout.open();
     };
     script.onerror = () => {
@@ -57,6 +59,6 @@ export function useRazorpayCheckout(
       cancelled = true;
       script.remove();
     };
-  }, [checkoutDetails, contact, description, router]);
+  }, [beforeOpen, checkoutDetails, contact, description, router]);
   return checkoutMessage;
 }

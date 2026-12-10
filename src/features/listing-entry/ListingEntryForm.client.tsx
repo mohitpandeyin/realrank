@@ -2,16 +2,18 @@
 
 import { ArrowRight, CornerDownLeft, Minus, Plus } from "lucide-react";
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useId, useState } from "react";
 
 import { useRazorpayCheckout } from "@/features/payments/useRazorpayCheckout";
+import { CityPicker } from "./CityPicker";
 import { startListingCheckout } from "./actions";
 import { formatRankAmount, stepRankAmount } from "./amount";
 import styles from "./ListingEntryForm.module.css";
 import { initialListingEntryState } from "./types";
 
 type ListingEntryFormProps = Readonly<{
-  citySlug: string;
+  citySlug: string | null;
+  beforeCheckout?: () => void;
   initialAmountRupees: string;
   firstPlaceAmountRupees: string;
 }>;
@@ -25,7 +27,10 @@ export function ListingEntryForm({
   citySlug,
   initialAmountRupees,
   firstPlaceAmountRupees,
+  beforeCheckout,
 }: ListingEntryFormProps) {
+  const amountId = useId();
+  const [chosenCity, setChosenCity] = useState("");
   const checkoutAction = startListingCheckout.bind(null, citySlug);
   const [state, formAction, pending] = useActionState(checkoutAction, initialListingEntryState);
   const [entityName, setEntityName] = useState("");
@@ -36,11 +41,22 @@ export function ListingEntryForm({
     state.checkout,
     `Rank Amount for ${entityName}`,
     `+91${contactNumber}`,
+    beforeCheckout,
   );
 
   return (
-    <form className={styles.rrEntry} id="rr-entry-form" action={formAction} noValidate>
-      <div className={styles.rrEntryGrid}>
+    <form
+      className={styles.rrEntry}
+      id={citySlug ? "rr-entry-form" : undefined}
+      action={formAction}
+      noValidate
+    >
+      {citySlug === null && <CityPicker value={chosenCity} onSelect={setChosenCity} />}
+      <div
+        className={
+          citySlug ? styles.rrEntryGrid : `${styles.rrEntryGrid} ${styles.rrEntryGridCompact}`
+        }
+      >
         <label className={styles.rrFieldGroup}>
           <span className={styles.rrSrOnly}>Entity name</span>
           <input
@@ -79,18 +95,20 @@ export function ListingEntryForm({
         </label>
 
         <div className={`${styles.rrFieldGroup} ${styles.rrAmountGroup}`}>
-          <label className={styles.rrSrOnly} htmlFor="rr-rank-amount">
+          <label className={styles.rrSrOnly} htmlFor={amountId}>
             Rank Amount, minimum 10 rupees
           </label>
-          <button
-            className={styles.rrClaimFirst}
-            type="button"
-            onClick={() => setRankAmount(firstPlaceAmountRupees)}
-            aria-label={`Set Rank Amount to ${firstPlaceAmountRupees} rupees to claim position 1`}
-          >
-            <CornerDownLeft aria-hidden="true" size={14} />
-            <strong>{formatRankAmount(firstPlaceAmountRupees)}</strong> to claim #1
-          </button>
+          {citySlug !== null && (
+            <button
+              className={styles.rrClaimFirst}
+              type="button"
+              onClick={() => setRankAmount(firstPlaceAmountRupees)}
+              aria-label={`Set Rank Amount to ${firstPlaceAmountRupees} rupees to claim position 1`}
+            >
+              <CornerDownLeft aria-hidden="true" size={14} />
+              <strong>{formatRankAmount(firstPlaceAmountRupees)}</strong> to claim #1
+            </button>
+          )}
           <div className={styles.rrAmountControls}>
             <button
               type="button"
@@ -102,7 +120,7 @@ export function ListingEntryForm({
             <div className={styles.rrAmountValue}>
               <span aria-hidden="true">₹</span>
               <input
-                id="rr-rank-amount"
+                id={amountId}
                 name="rankAmount"
                 type="number"
                 inputMode="numeric"
@@ -112,7 +130,7 @@ export function ListingEntryForm({
                 value={rankAmount}
                 onChange={(event) => setRankAmount(event.target.value)}
                 required
-                aria-describedby="rr-rank-amount-help"
+                aria-describedby={`${amountId}-help`}
                 aria-invalid={Boolean(state.fieldErrors?.rankAmount)}
               />
             </div>
@@ -124,15 +142,19 @@ export function ListingEntryForm({
               <Plus aria-hidden="true" size={17} />
             </button>
           </div>
-          <span className={styles.rrSrOnly} id="rr-rank-amount-help">
+          <span className={styles.rrSrOnly} id={`${amountId}-help`}>
             Enter any whole-rupee amount of at least 10 rupees. Minus and plus move to the previous
             or next 10-rupee amount.
           </span>
           <FieldErrors errors={state.fieldErrors?.rankAmount} />
         </div>
 
-        <button className={styles.rrSubmit} type="submit" disabled={pending}>
-          {pending ? "Opening secure payment…" : "List your Entity"}
+        <button
+          className={styles.rrSubmit}
+          type="submit"
+          disabled={pending || (citySlug === null && !chosenCity)}
+        >
+          {pending ? "Opening secure payment…" : citySlug ? "List your Entity" : "Add your Entity"}
           <ArrowRight aria-hidden="true" size={19} />
         </button>
       </div>

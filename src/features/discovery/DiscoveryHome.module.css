@@ -604,3 +604,7 @@
   color: var(--rr-color-muted);
   font-weight: 400;
 }
+
+.rrCityOpening {
+  margin-block: var(--rr-space-3);
+}

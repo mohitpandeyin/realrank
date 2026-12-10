@@ -160,4 +160,9 @@
 
 - Added an inline owner top-up below the city positions. It supports whole-rupee entry, ₹10 stepping, and an estimated first-place amount for each eligible city. An outdated target quote is rejected before checkout.
 - A confirmed capture adds credit once to the existing entity’s shared Rank total, retains its city slots, and returns the owner to their Index without a new onboarding session.
-- Verified stale-quote and authorization checks, duplicate event delivery, and the existing new-listing flow against disposable PostgreSQL. Checked the controls at 320, 375 and 1440px. The changes are local and still need a staging Razorpay Test Mode checkout.
+- Verified stale-quote and authorization checks, duplicate event delivery, and the existing new-listing flow against disposable PostgreSQL. Checked the controls at 320, 375 and 1440px.
+- Deployed `482b2e2` to the owner-profile Preview. A ₹10 Razorpay Test Mode payment on Test Realty reached Payment confirmed and raised the shared Rank total from ₹2,000 to ₹2,010 while retaining Indore #1 and one included city slot in use.
+
+### Self-service city opening
+
+- Added server-side catalog search by city, state, district and active alias. Results include recognized cities without a live index and exclude suspended, inactive or review-held records. The search endpoint is local pending the Add a city chooser, checkout validation and verified-payment activation.

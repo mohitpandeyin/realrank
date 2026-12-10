@@ -67,6 +67,9 @@ export default async function PaymentStatusPage({ searchParams }: PageProps<"/pa
           View your Realrank Index
         </Link>
       )}
+      {captured && status.opening_city && status.opening_city_slug && (
+        <Link href={`/${status.opening_city_slug}`}>View the {status.opening_city} index</Link>
+      )}
       {captured && !topUp && isCheckoutId(checkout) && (
         <form action={continueToOnboarding.bind(null, checkout)}>
           <button className={styles.rrPrimary}>Complete your profile</button>

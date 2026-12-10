@@ -3,6 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 
 import { startOwnerSignIn, verifyOwnerSignIn } from "@/server/auth/owner-sign-in";
 import { readOwnerSession, sendPaidOtp, verifyPaidOtp } from "@/server/auth/paid-onboarding";
+import { searchCityCatalog } from "@/server/db/queries/city-catalog";
+import { getDatabase } from "@/server/db/client";
+import { sql } from "drizzle-orm";
 import { getOwnerPosition } from "@/server/db/queries/owner-position";
 import type { PaymentGateway } from "@/server/payments/types";
 import { createNewEntityCheckout, createOwnerTopUp } from "@/server/db/queries/payment-checkouts";
@@ -24,6 +27,92 @@ import { makePaymentToken, tokenDigest } from "@/server/payments/session-token";
 describe.skipIf(process.env.RR_TEST_PAYMENT_DB !== "1")(
   "payment status against a disposable seeded database",
   () => {
+    it("only returns recognized, active catalog entries for city selection", async () => {
+      const db = getDatabase();
+      await db.execute(sql`
+        INSERT INTO city_aliases (city_id, alias, normalized_alias, alias_type)
+        SELECT id, 'QA Avantika', 'qa avantika', 'FORMER_NAME' FROM cities WHERE slug = 'ujjain'
+      `);
+      await expect(searchCityCatalog("  QA Avantika ")).resolves.toEqual([
+        expect.objectContaining({ slug: "ujjain", state: "Madhya Pradesh", status: "UNOPENED" }),
+      ]);
+      await expect(searchCityCatalog("Bhopal, Madhya Pradesh")).resolves.toEqual([
+        expect.objectContaining({ slug: "bhopal", status: "LIVE" }),
+      ]);
+      await expect(searchCityCatalog("%_")).resolves.toEqual([]);
+      await db.execute(sql`UPDATE cities SET catalog_status = 'REVIEW' WHERE slug = 'ujjain'`);
+      try {
+        await expect(searchCityCatalog("QA Avantika")).resolves.toEqual([]);
+      } finally {
+        await db.execute(sql`UPDATE cities SET catalog_status = 'AVAILABLE' WHERE slug = 'ujjain'`);
+      }
+    });
+
+    it("opens an eligible city atomically after its first captured Rank payment", async () => {
+      const token = makePaymentToken();
+      const orderId = `order_${randomUUID()}`;
+      const gateway: PaymentGateway = {
+        createOrder: vi.fn<PaymentGateway["createOrder"]>(async (order) => ({
+          id: orderId,
+          status: "created",
+          currency: order.currency,
+          amountPaise: order.amountPaise,
+        })),
+      };
+      const entry = {
+        citySlug: "ujjain",
+        entityName: "Ujjain activation fixture",
+        contactPhoneE164: "+919999999990",
+        amountRupees: 10n,
+        statusTokenHash: tokenDigest(token),
+      };
+      await expect(createNewEntityCheckout(entry, gateway)).resolves.toBeNull();
+      await expect(
+        createNewEntityCheckout(
+          { ...entry, citySlug: "unknown-qa-city", requestCityOpening: true },
+          gateway,
+        ),
+      ).resolves.toBeNull();
+      const checkout = await createNewEntityCheckout(
+        { ...entry, requestCityOpening: true },
+        gateway,
+      );
+      if (!checkout) throw new Error("Missing city-opening checkout");
+      await expect(searchCityCatalog("Ujjain")).resolves.toEqual([
+        expect.objectContaining({ status: "UNOPENED" }),
+      ]);
+      const capture = {
+        event: "payment.captured",
+        payload: {
+          payment: {
+            entity: {
+              id: `pay_${randomUUID()}`,
+              order_id: orderId,
+              amount: 1000,
+              currency: "INR",
+              status: "captured",
+              captured: true,
+            },
+          },
+        },
+      };
+      await processRazorpayWebhook(randomUUID(), capture);
+      await processRazorpayWebhook(randomUUID(), capture);
+      const status = await readPaymentStatus(checkout.checkoutId, token);
+      expect(status).toMatchObject({
+        checkout_status: "CAPTURED",
+        opening_city: "Ujjain",
+        opening_city_slug: "ujjain",
+      });
+      await expect(searchCityCatalog("Ujjain")).resolves.toEqual([
+        expect.objectContaining({ status: "LIVE" }),
+      ]);
+      const entries = await getDatabase().execute(sql`SELECT r.position FROM public_city_rankings r
+        JOIN cities c ON c.id = r.city_id WHERE c.slug = 'ujjain'`);
+      expect(entries.rows).toEqual([{ position: "1" }]);
+      await expect(issueOnboardingSession(checkout.checkoutId, token)).resolves.toBeTruthy();
+    });
+
     it("credits an existing owner exactly once and never starts onboarding", async () => {
       const ownerId = "00000000-0000-4000-8000-000000000001";
       const entityId = "20000000-0000-4000-8000-000000000001";

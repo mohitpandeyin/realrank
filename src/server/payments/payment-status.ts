@@ -13,12 +13,17 @@ export async function readPaymentStatus(checkoutId: string, token: string) {
     order_reference: string;
     intent: string;
     entity_slug: string | null;
+    opening_city: string | null;
+    opening_city_slug: string | null;
   }>(sql`
     SELECT c.status AS checkout_status, p.status AS payment_status,
-           p.gateway_order_id AS order_reference, c.intent, e.public_slug AS entity_slug
+           p.gateway_order_id AS order_reference, c.intent, e.public_slug AS entity_slug,
+           CASE WHEN c.city_opening_requested AND city.realrank_status = 'LIVE' THEN city.canonical_name END AS opening_city,
+           CASE WHEN c.city_opening_requested AND city.realrank_status = 'LIVE' THEN city.slug END AS opening_city_slug
     FROM pending_checkouts c
     JOIN payments p ON p.pending_checkout_id = c.id
     LEFT JOIN entities e ON e.id = p.entity_id
+    LEFT JOIN cities city ON city.id = c.requested_city_id
     WHERE c.id = ${checkoutId}::uuid AND c.status_token_hash = ${tokenDigest(token)}
       AND c.created_at > now() - interval '24 hours'
   `);

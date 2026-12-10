@@ -18,6 +18,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { ListingEntryForm } from "@/features/listing-entry/ListingEntryForm.client";
 import type {
@@ -168,10 +169,12 @@ export function DiscoveryHome({
   discovery,
   initialAmountRupees,
   cityPath = "/",
+  cityOpening,
 }: {
   discovery: PublicDiscovery;
   initialAmountRupees: string;
   cityPath?: string;
+  cityOpening?: ReactNode;
 }) {
   const primaryFilters = discovery.filters.filter((filter) => filter.group === "PRIMARY");
   const moreFilters = discovery.filters.filter((filter) => filter.group === "MORE");
@@ -214,6 +217,7 @@ export function DiscoveryHome({
             </p>
           </div>
 
+          {cityOpening && <div className={styles.rrCityOpening}>{cityOpening}</div>}
           <div className={styles.rrFilterRail} aria-label="Filter the Realrank Index by category">
             <Link
               className={styles.rrFilter}

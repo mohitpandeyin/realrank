@@ -13,6 +13,7 @@ export type NewEntityCheckoutInput = Readonly<{
   contactPhoneE164: string;
   amountRupees: bigint;
   statusTokenHash: string;
+  requestCityOpening?: boolean;
 }>;
 
 export type NewEntityCheckout = Readonly<{
@@ -54,7 +55,12 @@ export async function createNewEntityCheckout(
       FROM cities
       LEFT JOIN public_city_rankings rankings ON rankings.city_id = cities.id
       WHERE cities.slug = ${input.citySlug}
-        AND cities.realrank_status = 'LIVE'
+        AND (cities.realrank_status = 'LIVE' OR (
+          ${Boolean(input.requestCityOpening)} AND cities.realrank_status IN ('UNOPENED', 'EMPTY')
+        ))
+        AND (NOT ${Boolean(input.requestCityOpening)} OR (
+          cities.source_active AND cities.catalog_status = 'AVAILABLE'
+        ))
       GROUP BY cities.id
     `);
     const quote = result.rows[0];
@@ -63,11 +69,11 @@ export async function createNewEntityCheckout(
     await transaction.execute(sql`
       INSERT INTO pending_checkouts (
         id, requested_entity_name, requested_contact_phone_e164, requested_city_id,
-        intent, status, idempotency_key, expires_at, status_token_hash
+        intent, status, idempotency_key, expires_at, status_token_hash, city_opening_requested
       ) VALUES (
         ${checkoutId}::uuid, ${input.entityName}, ${input.contactPhoneE164}, ${quote.city_id}::uuid,
         'NEW_ENTITY', 'CREATED', ${idempotencyKey}, ${quote.expires_at}::timestamptz,
-        ${input.statusTokenHash}
+        ${input.statusTokenHash}, ${Boolean(input.requestCityOpening)}
       )
     `);
 
