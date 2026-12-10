@@ -5,7 +5,7 @@ import { getDatabase } from "@/server/db/client";
 
 export async function ownerCityChoices(ownerId: string, entityId: string) {
   const db = getDatabase();
-  const [usage, cities] = await Promise.all([
+  const [usage, cities, listings] = await Promise.all([
     db.execute<{ count: number }>(sql`
       SELECT count(*)::int AS count FROM city_listings l
       JOIN city_slots s ON s.id = l.city_slot_id JOIN entities e ON e.id = l.entity_id
@@ -21,8 +21,16 @@ export async function ownerCityChoices(ownerId: string, entityId: string) {
         )
       ORDER BY c.canonical_name, c.state_name, c.id
     `),
+    db.execute<{ id: string; name: string; slot: number }>(sql`
+      SELECT l.id, c.canonical_name AS name, s.slot_number AS slot
+      FROM city_listings l JOIN entities e ON e.id = l.entity_id JOIN cities c ON c.id = l.city_id
+      JOIN city_slots s ON s.id = l.city_slot_id
+      WHERE l.entity_id = ${entityId}::uuid AND e.owner_account_id = ${ownerId}::uuid
+        AND l.unassigned_at IS NULL AND l.publication_status = 'PUBLISHED'
+      ORDER BY s.slot_number
+    `),
   ]);
-  return { used: usage.rows[0]?.count ?? 0, cities: cities.rows };
+  return { listings: listings.rows, used: usage.rows[0]?.count ?? 0, cities: cities.rows };
 }
 
 export async function addIncludedCity(ownerId: string, entityId: string, cityId: string) {
@@ -65,5 +73,76 @@ export async function addIncludedCity(ownerId: string, entityId: string, cityId:
       RETURNING id
     `);
     return assigned.rows.length ? null : "All three included city slots are in use.";
+  });
+}
+
+export async function replaceOwnerCity(
+  ownerId: string,
+  entityId: string,
+  listingId: string,
+  cityId: string,
+) {
+  return getDatabase().transaction(async (tx) => {
+    const entity = await tx.execute(sql`
+      SELECT 1 FROM entities WHERE id = ${entityId}::uuid AND owner_account_id = ${ownerId}::uuid
+        AND publication_status = 'PUBLISHED' AND moderation_status = 'APPROVED' FOR UPDATE
+    `);
+    if (!entity.rows.length) return "Your entity must be approved before changing its city.";
+
+    const listing = (
+      await tx.execute<{
+        city_slot_id: string;
+        city_id: string;
+        unassigned_at: Date | null;
+        publication_status: string;
+      }>(sql`
+      SELECT city_slot_id, city_id, unassigned_at, publication_status FROM city_listings
+      WHERE id = ${listingId}::uuid AND entity_id = ${entityId}::uuid FOR UPDATE
+    `)
+    ).rows[0];
+    if (!listing) return "This city slot is no longer available to change.";
+    if (listing.unassigned_at) {
+      const replay = await tx.execute(sql`
+        SELECT 1 FROM city_reassignment_events a
+        JOIN city_listings l ON l.id = a.replacement_listing_id
+        WHERE a.previous_listing_id = ${listingId}::uuid AND l.city_id = ${cityId}::uuid AND l.unassigned_at IS NULL
+      `);
+      return replay.rows.length
+        ? null
+        : "This city slot has already changed. Refresh and try again.";
+    }
+    if (listing.publication_status !== "PUBLISHED")
+      return "This city slot is no longer available to change.";
+    if (listing.city_id === cityId) return null;
+    const available = await tx.execute(sql`
+      SELECT 1 FROM cities c WHERE c.id = ${cityId}::uuid AND c.realrank_status = 'LIVE'
+        AND NOT EXISTS (SELECT 1 FROM city_listings l WHERE l.entity_id = ${entityId}::uuid AND l.city_id = c.id AND l.unassigned_at IS NULL)
+      FOR SHARE OF c
+    `);
+    if (!available.rows.length) return "Choose another live city that you haven’t added.";
+    const linked = await tx.execute(sql`
+      SELECT 1 FROM portfolio_item_cities pc JOIN portfolio_items p ON p.id = pc.portfolio_item_id
+      WHERE p.entity_id = ${entityId}::uuid AND pc.city_id = ${listing.city_id}::uuid
+        AND p.publication_status NOT IN ('ARCHIVED', 'WITHDRAWN') LIMIT 1
+    `);
+    if (linked.rows.length)
+      return "Update the city on linked Portfolio items before changing this slot.";
+
+    await tx.execute(sql`
+      UPDATE city_listings SET unassigned_at = now(), publication_status = 'UNPUBLISHED'
+      WHERE id = ${listingId}::uuid
+    `);
+    const next = (
+      await tx.execute<{ id: string }>(sql`
+      INSERT INTO city_listings (entity_id, city_slot_id, city_id, activated_at, publication_status)
+      VALUES (${entityId}::uuid, ${listing.city_slot_id}::uuid, ${cityId}::uuid, now(), 'PUBLISHED')
+      RETURNING id
+    `)
+    ).rows[0];
+    await tx.execute(sql`
+      INSERT INTO city_reassignment_events (owner_account_id, previous_listing_id, replacement_listing_id)
+      VALUES (${ownerId}::uuid, ${listingId}::uuid, ${next.id}::uuid)
+    `);
+    return null;
   });
 }
