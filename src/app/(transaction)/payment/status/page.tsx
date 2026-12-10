@@ -45,10 +45,13 @@ export default async function PaymentStatusPage({ searchParams }: PageProps<"/pa
         ? "Payment not completed"
         : "Checking your payment";
   const topUp = status.intent === "RANK_TOP_UP";
+  const citySlot = status.intent === "CITY_SLOT_PURCHASE";
   const message = captured
     ? topUp
       ? "Your payment was added to your shared Rank total."
-      : "Verify your phone number to manage your listing."
+      : citySlot
+        ? "Your city slot is available in My Profile. Your Rank total is unchanged."
+        : "Verify your phone number to manage your listing."
     : reversed
       ? "The payment status has changed. Contact support with your order number for details."
       : closed
@@ -62,6 +65,11 @@ export default async function PaymentStatusPage({ searchParams }: PageProps<"/pa
         <p>{message}</p>
       </div>
       <StatusControls orderReference={status.order_reference} pending={pending} />
+      {captured && citySlot && status.entity_slug && (
+        <Link href={`/manage?listing=${status.entity_slug}#rr-owner-cities-title`}>
+          View your cities
+        </Link>
+      )}
       {captured && topUp && status.entity_slug && (
         <Link href={`/manage?listing=${status.entity_slug}#realrank-index`}>
           View your Realrank Index
@@ -70,7 +78,7 @@ export default async function PaymentStatusPage({ searchParams }: PageProps<"/pa
       {captured && status.opening_city && status.opening_city_slug && (
         <Link href={`/${status.opening_city_slug}`}>View the {status.opening_city} index</Link>
       )}
-      {captured && !topUp && isCheckoutId(checkout) && (
+      {captured && !topUp && !citySlot && isCheckoutId(checkout) && (
         <form action={continueToOnboarding.bind(null, checkout)}>
           <button className={styles.rrPrimary}>Complete your profile</button>
         </form>

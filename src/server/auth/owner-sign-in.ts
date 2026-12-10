@@ -69,6 +69,7 @@ export async function verifyOwnerSignIn(token: string, code: string) {
     const current = await tx.execute<{ id: string }>(sql`
       SELECT a.id FROM owner_sign_in_challenges c JOIN owner_accounts a ON a.id = c.owner_account_id
       WHERE c.token_hash = ${hash} AND c.expires_at > now()
+        AND c.provider_request_id = ${challenge.provider_request_id}
         AND a.account_status = 'ACTIVE' AND a.verified_phone_e164 = c.phone_e164
         AND a.phone_verified_at IS NOT NULL
       FOR UPDATE OF a, c

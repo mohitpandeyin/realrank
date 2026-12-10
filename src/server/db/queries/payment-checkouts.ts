@@ -99,7 +99,7 @@ export async function createNewEntityCheckout(
 async function issueGatewayOrder(
   checkoutId: string,
   entityId: string | null,
-  intent: "NEW_ENTITY" | "RANK_TOP_UP",
+  intent: "NEW_ENTITY" | "RANK_TOP_UP" | "CITY_SLOT_PURCHASE",
   amountPaise: bigint,
   quoteResult: CheckoutQuoteRow,
   gateway: PaymentGateway,
@@ -217,6 +217,85 @@ export async function createOwnerTopUp(
       "RANK_TOP_UP",
       amountPaise,
       result.quote,
+      gateway,
+    ),
+  };
+}
+
+export async function createCitySlotCheckout(
+  input: {
+    ownerId: string;
+    entityId: string;
+    cityId: string;
+    feePaise: bigint;
+    statusTokenHash: string;
+  },
+  gateway: PaymentGateway,
+): Promise<{ error: string } | { checkout: NewEntityCheckout }> {
+  if (input.feePaise < 100n || input.feePaise > 99_999_999_900n)
+    return { error: "Paid city slots are unavailable." };
+  const checkoutId = randomUUID();
+  const result = await getDatabase().transaction(async (tx) => {
+    const entity = (
+      await tx.execute<{ name: string; phone: string }>(sql`
+      SELECT public_name AS name, contact_phone_e164 AS phone FROM entities
+      WHERE id = ${input.entityId}::uuid AND owner_account_id = ${input.ownerId}::uuid
+        AND publication_status = 'PUBLISHED' AND moderation_status = 'APPROVED' FOR UPDATE
+    `)
+    ).rows[0];
+    if (!entity)
+      return { error: "This listing is no longer eligible to buy a city slot." } as const;
+    const capacity = (
+      await tx.execute<{ used: number; vacant_paid: boolean }>(sql`
+      SELECT count(*) FILTER (WHERE s.entitlement_source = 'INCLUDED' AND l.id IS NOT NULL)::int AS used,
+             COALESCE(bool_or(s.entitlement_source = 'PAID' AND l.id IS NULL), false) AS vacant_paid
+      FROM city_slots s LEFT JOIN city_listings l ON l.city_slot_id = s.id AND l.unassigned_at IS NULL
+      WHERE s.entity_id = ${input.entityId}::uuid
+    `)
+    ).rows[0];
+    if (capacity.used < 3 || capacity.vacant_paid)
+      return { error: "Use your available city slot before buying another." } as const;
+
+    const quote = (
+      await tx.execute<CheckoutQuoteRow>(sql`
+      SELECT c.id AS city_id, c.canonical_name AS city_name, 0 AS estimated_position,
+             0 AS top_total_paise, now() + interval '2 minutes' AS expires_at
+      FROM cities c WHERE c.id = ${input.cityId}::uuid AND c.catalog_status = 'AVAILABLE'
+        AND c.source_active AND c.realrank_status = 'LIVE'
+        AND NOT EXISTS (SELECT 1 FROM city_listings l WHERE l.city_id = c.id
+          AND l.entity_id = ${input.entityId}::uuid AND l.unassigned_at IS NULL)
+      FOR SHARE OF c
+    `)
+    ).rows[0];
+    if (!quote) return { error: "Choose a live city you haven’t added." } as const;
+    const existing = await tx.execute(sql`
+      SELECT id FROM pending_checkouts WHERE entity_id = ${input.entityId}::uuid
+        AND requested_city_id = ${input.cityId}::uuid AND intent = 'CITY_SLOT_PURCHASE'
+        AND status IN ('CREATED','ORDERED','PAYMENT_PENDING') AND expires_at > now()
+    `);
+    if (existing.rows.length)
+      return { error: "A checkout for this city is already open." } as const;
+
+    await tx.execute(sql`
+      INSERT INTO pending_checkouts (id, entity_id, requested_entity_name, requested_contact_phone_e164,
+        requested_city_id, intent, status, idempotency_key, expires_at, status_token_hash)
+      VALUES (${checkoutId}::uuid, ${input.entityId}::uuid, ${entity.name}, ${entity.phone},
+        ${quote.city_id}::uuid, 'CITY_SLOT_PURCHASE', 'CREATED', ${`city-slot:${checkoutId}`}, ${quote.expires_at}, ${input.statusTokenHash})
+    `);
+    await tx.execute(sql`
+      INSERT INTO pending_checkout_line_items (pending_checkout_id, purpose, entity_id, requested_city_id, amount_paise, quote_expires_at)
+      VALUES (${checkoutId}::uuid, 'CITY_SLOT_PURCHASE', ${input.entityId}::uuid, ${quote.city_id}::uuid, ${input.feePaise}, ${quote.expires_at})
+    `);
+    return { quote } as const;
+  });
+  if (result.error) return { error: result.error };
+  return {
+    checkout: await issueGatewayOrder(
+      checkoutId,
+      input.entityId,
+      "CITY_SLOT_PURCHASE",
+      input.feePaise,
+      result.quote!,
       gateway,
     ),
   };

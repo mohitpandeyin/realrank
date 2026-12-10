@@ -8,6 +8,7 @@ import { ProfileEditor } from "@/features/profile/ProfileEditor";
 import { PortfolioGrid } from "@/features/portfolio/PortfolioGrid";
 import { ProfileView } from "@/features/profile/ProfileView";
 import styles from "@/features/profile/Profile.module.css";
+import { getCitySlotFeeRupees } from "@/server/payments/city-slot-price";
 import { ownerCityChoices } from "@/server/db/queries/owner-cities";
 import { getOwnerPosition } from "@/server/db/queries/owner-position";
 import { ownerPortfolio, portfolioOptions } from "@/server/db/queries/portfolio";
@@ -86,7 +87,12 @@ export default async function ManagePage({
       />
       <OwnerPosition index={index} entityId={profile.id} />
       {profile.published && (
-        <OwnerCities key={profile.id} entityId={profile.id} choices={choices} />
+        <OwnerCities
+          key={profile.id}
+          entityId={profile.id}
+          choices={choices}
+          slotFee={getCitySlotFeeRupees()}
+        />
       )}
     </div>
   );

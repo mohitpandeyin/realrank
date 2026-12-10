@@ -6,11 +6,12 @@ import { getDatabase } from "@/server/db/client";
 export async function ownerCityChoices(ownerId: string, entityId: string) {
   const db = getDatabase();
   const [usage, cities, listings] = await Promise.all([
-    db.execute<{ count: number }>(sql`
-      SELECT count(*)::int AS count FROM city_listings l
-      JOIN city_slots s ON s.id = l.city_slot_id JOIN entities e ON e.id = l.entity_id
+    db.execute<{ count: number; vacant_paid: number }>(sql`
+      SELECT count(*) FILTER (WHERE l.id IS NOT NULL AND s.entitlement_source = 'INCLUDED')::int AS count,
+             count(*) FILTER (WHERE l.id IS NULL AND s.entitlement_source = 'PAID')::int AS vacant_paid
+      FROM city_slots s JOIN entities e ON e.id = s.entity_id
+      LEFT JOIN city_listings l ON l.city_slot_id = s.id AND l.unassigned_at IS NULL
       WHERE e.owner_account_id = ${ownerId}::uuid AND e.id = ${entityId}::uuid
-        AND l.unassigned_at IS NULL AND s.entitlement_source = 'INCLUDED'
     `),
     db.execute<{ id: string; name: string; state: string }>(sql`
       SELECT c.id, c.canonical_name AS name, c.state_name AS state
@@ -30,10 +31,15 @@ export async function ownerCityChoices(ownerId: string, entityId: string) {
       ORDER BY s.slot_number
     `),
   ]);
-  return { listings: listings.rows, used: usage.rows[0]?.count ?? 0, cities: cities.rows };
+  return {
+    listings: listings.rows,
+    used: usage.rows[0]?.count ?? 0,
+    vacantPaid: usage.rows[0]?.vacant_paid ?? 0,
+    cities: cities.rows,
+  };
 }
 
-export async function addIncludedCity(ownerId: string, entityId: string, cityId: string) {
+export async function assignAvailableCity(ownerId: string, entityId: string, cityId: string) {
   return getDatabase().transaction(async (tx) => {
     // Serializes capacity checks and retries for this entity.
     const eligible = await tx.execute(sql`
@@ -67,12 +73,12 @@ export async function addIncludedCity(ownerId: string, entityId: string, cityId:
     const assigned = await tx.execute(sql`
       INSERT INTO city_listings (entity_id, city_slot_id, city_id, activated_at, publication_status)
       SELECT ${entityId}::uuid, s.id, ${cityId}::uuid, now(), 'PUBLISHED'
-      FROM city_slots s WHERE s.entity_id = ${entityId}::uuid AND s.entitlement_source = 'INCLUDED'
+      FROM city_slots s WHERE s.entity_id = ${entityId}::uuid
         AND NOT EXISTS (SELECT 1 FROM city_listings l WHERE l.city_slot_id = s.id AND l.unassigned_at IS NULL)
       ORDER BY s.slot_number LIMIT 1
       RETURNING id
     `);
-    return assigned.rows.length ? null : "All three included city slots are in use.";
+    return assigned.rows.length ? null : "All available city slots are in use.";
   });
 }
 

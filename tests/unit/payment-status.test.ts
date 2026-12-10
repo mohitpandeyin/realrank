@@ -8,7 +8,11 @@ import { getDatabase } from "@/server/db/client";
 import { sql } from "drizzle-orm";
 import { getOwnerPosition } from "@/server/db/queries/owner-position";
 import type { PaymentGateway } from "@/server/payments/types";
-import { createNewEntityCheckout, createOwnerTopUp } from "@/server/db/queries/payment-checkouts";
+import {
+  createCitySlotCheckout,
+  createNewEntityCheckout,
+  createOwnerTopUp,
+} from "@/server/db/queries/payment-checkouts";
 import {
   issueOnboardingSession,
   readOnboardingSession,
@@ -180,6 +184,78 @@ describe.skipIf(process.env.RR_TEST_PAYMENT_DB !== "1")(
         entity_slug: "aarambh-realty",
       });
       await expect(issueOnboardingSession(checkout.checkoutId, token)).resolves.toBeNull();
+    });
+
+    it("captures a paid fourth slot as its own allocation without crediting Rank", async () => {
+      const db = getDatabase();
+      const ownerId = "00000000-0000-4000-8000-000000000001";
+      const entityId = "20000000-0000-4000-8000-000000000001";
+      const jaipur = "10000000-0000-4000-8000-000000000004";
+      const token = makePaymentToken();
+      const orderId = `order_${randomUUID()}`;
+      const gateway: PaymentGateway = {
+        createOrder: vi.fn<PaymentGateway["createOrder"]>(async (order) => ({
+          id: orderId,
+          status: "created",
+          currency: order.currency,
+          amountPaise: order.amountPaise,
+        })),
+      };
+      const input = {
+        ownerId,
+        entityId,
+        cityId: jaipur,
+        feePaise: 1000n,
+        statusTokenHash: tokenDigest(token),
+      };
+      await expect(createCitySlotCheckout(input, gateway)).resolves.toHaveProperty("error");
+      await db.execute(sql`UPDATE cities SET realrank_status = 'LIVE' WHERE id = ${jaipur}::uuid`);
+      await db.execute(sql`
+        INSERT INTO city_listings (entity_id, city_slot_id, city_id, activated_at, publication_status)
+        SELECT ${entityId}::uuid, id, (SELECT id FROM cities WHERE slug = 'ujjain'), now(), 'PUBLISHED'
+        FROM city_slots WHERE entity_id = ${entityId}::uuid AND slot_number = 3
+      `);
+      const before = await getOwnerPosition(ownerId, entityId);
+      const result = await createCitySlotCheckout(input, gateway);
+      if ("error" in result) throw new Error(result.error);
+      await expect(createCitySlotCheckout(input, gateway)).resolves.toHaveProperty("error");
+      expect(gateway.createOrder).toHaveBeenCalledTimes(1);
+      expect(await getOwnerPosition(ownerId, entityId)).toEqual(before);
+      const payload = {
+        event: "payment.captured",
+        payload: {
+          payment: {
+            entity: {
+              id: `pay_${randomUUID()}`,
+              order_id: orderId,
+              amount: 1000,
+              currency: "INR",
+              status: "captured",
+              captured: true,
+            },
+          },
+        },
+      };
+      await processRazorpayWebhook(randomUUID(), payload);
+      await processRazorpayWebhook(randomUUID(), payload);
+      const after = await getOwnerPosition(ownerId, entityId);
+      expect(after.total).toBe(before.total);
+      expect(after.cities.some(({ slug }) => slug === "jaipur")).toBe(true);
+      const rows = await db.execute(sql`
+        SELECT s.slot_number, pli.purpose, pli.amount_paise, rc.id AS rank_credit
+        FROM city_slots s JOIN payment_line_items pli ON pli.id = s.purchase_payment_line_item_id
+        LEFT JOIN ranking_contributions rc ON rc.payment_line_item_id = pli.id
+        WHERE s.entity_id = ${entityId}::uuid AND s.entitlement_source = 'PAID'
+      `);
+      expect(rows.rows).toEqual([
+        { slot_number: 4, purpose: "CITY_SLOT_PURCHASE", amount_paise: "1000", rank_credit: null },
+      ]);
+      await expect(readPaymentStatus(result.checkout.checkoutId, token)).resolves.toMatchObject({
+        intent: "CITY_SLOT_PURCHASE",
+        checkout_status: "CAPTURED",
+        payment_status: "CAPTURED",
+      });
+      await expect(issueOnboardingSession(result.checkout.checkoutId, token)).resolves.toBeNull();
     });
 
     it("requires the initiating browser, then issues one onboarding session after capture", async () => {

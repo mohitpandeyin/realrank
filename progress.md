@@ -168,3 +168,9 @@
 - Added server-side catalog search and an Add a city chooser. Results include recognized cities without a live index and exclude suspended, inactive or review-held records. Checkout rechecks the city server-side. The city activates atomically once the capture transaction has recorded a matching contribution and published listing.
 - Applied migration `0011` on Supabase staging and deployed `bb21c1c` to Preview. A ₹10 Razorpay Test Mode checkout opened Ujjain and placed the QA entity at #1. Confirmed the city appeared in the homepage chooser, the city index was `noindex`, and the payment handoff reached Complete your profile. No SMS was sent to the fixture number.
 - Verified the chooser at 320, 375 and 1440px. Typing alone cannot start checkout, changing the search clears the selection, and Escape closes the dialog from the search field.
+
+### Paid city slots
+
+- Added the paid-slot checkout after all available slots are in use. Checkout uses a server-configured price and itemizes the fee as `CITY_SLOT_PURCHASE`. Confirmed capture creates a reusable entitlement without adding Rank credit. If the selected city becomes unavailable during checkout, the paid slot remains available for a different live city.
+- Verified the fourth slot, duplicate-event safety, unchanged Rank total and no repeat onboarding against disposable PostgreSQL. Fixed a returning-owner verification race found by the same suite by checking the active provider request under lock.
+- Scoped the ₹10 Test Mode fee to the owner-profile Vercel Preview branch. The live fee remains unset pending product approval.
