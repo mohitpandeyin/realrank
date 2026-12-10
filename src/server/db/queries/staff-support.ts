@@ -8,7 +8,12 @@ import type { IssueType } from "@/features/support/options";
 
 export type TicketStatus = "OPEN" | "IN_PROGRESS" | "RESOLVED";
 type Staff = { id: string; role: StaffRole };
-type TicketSummary = { id: string; issue_type: IssueType; status: TicketStatus; created_at: Date };
+type TicketSummary = {
+  id: string;
+  issue_type: IssueType;
+  status: TicketStatus;
+  created_at: Date | string;
+};
 type Ticket = TicketSummary & {
   source: string;
   description: string;
@@ -16,6 +21,10 @@ type Ticket = TicketSummary & {
   order_reference: string | null;
   object_key: string | null;
 };
+
+function normalizeCreatedAt<T extends { created_at: Date | string }>({ created_at, ...row }: T) {
+  return { ...row, created_at: typeof created_at === "string" ? new Date(created_at) : created_at };
+}
 
 function permitted(staff: Staff) {
   return sql`EXISTS (
@@ -32,7 +41,7 @@ export async function supportQueue(staff: Staff, status: TicketStatus) {
     WHERE t.status = ${status} AND ${permitted(staff)}
     ORDER BY t.created_at DESC, t.id DESC LIMIT 50
   `);
-  return result.rows;
+  return result.rows.map(normalizeCreatedAt);
 }
 
 export async function supportTicket(staff: Staff, id: string) {
@@ -44,7 +53,8 @@ export async function supportTicket(staff: Staff, id: string) {
     LEFT JOIN support_attachments a ON a.ticket_id = t.id
     WHERE t.id = ${id}::uuid AND ${permitted(staff)}
   `);
-  return result.rows[0] ?? null;
+  const row = result.rows[0];
+  return row ? normalizeCreatedAt(row) : null;
 }
 
 export async function supportActivity(staff: Staff, id: string) {
@@ -53,14 +63,14 @@ export async function supportActivity(staff: Staff, id: string) {
     status: TicketStatus;
     note: string | null;
     email: string;
-    created_at: Date;
+    created_at: Date | string;
   }>(sql`
     SELECT a.id, a.status, a.note, s.email, a.created_at FROM support_activity a
     JOIN support_tickets t ON t.id = a.ticket_id JOIN staff_accounts s ON s.id = a.staff_id
     WHERE t.id = ${id}::uuid AND ${permitted(staff)}
     ORDER BY a.created_at DESC, a.id DESC LIMIT 50
   `);
-  return result.rows;
+  return result.rows.map(normalizeCreatedAt);
 }
 
 export async function updateSupportTicket(

@@ -59,7 +59,7 @@ it.skipIf(process.env.RR_TEST_PAYMENT_DB !== "1")(
   "restricts support by role and writes resolution history only once",
   async () => {
     const db = getDatabase();
-    const { supportTicket, updateSupportTicket } =
+    const { supportActivity, supportQueue, supportTicket, updateSupportTicket } =
       await import("@/server/db/queries/staff-support");
     const rows = (
       await db.execute<{ id: string; role: "reviewer" | "finance" }>(sql`
@@ -85,7 +85,12 @@ it.skipIf(process.env.RR_TEST_PAYMENT_DB !== "1")(
     await expect(
       updateSupportTicket(reviewer, ticket!, "OPEN", "RESOLVED", "Specimen"),
     ).resolves.toBe(false);
-    await expect(supportTicket(finance, ticket!)).resolves.toMatchObject({ status: "OPEN" });
+    await expect(supportTicket(finance, ticket!)).resolves.toMatchObject({
+      status: "OPEN",
+      created_at: expect.any(Date),
+    });
+    const queueEntry = (await supportQueue(finance, "OPEN")).find(({ id }) => id === ticket);
+    expect(queueEntry?.created_at.toISOString()).toMatch(/^\d{4}-\d{2}-\d{2}T/);
     const outcomes = await Promise.all([
       updateSupportTicket(finance, ticket!, "OPEN", "RESOLVED", "First update"),
       updateSupportTicket(finance, ticket!, "OPEN", "RESOLVED", "Second update"),
@@ -95,6 +100,9 @@ it.skipIf(process.env.RR_TEST_PAYMENT_DB !== "1")(
       sql`SELECT status FROM support_activity WHERE ticket_id = ${ticket}::uuid`,
     );
     expect(activity.rows).toEqual([{ status: "RESOLVED" }]);
+    await expect(supportActivity(finance, ticket!)).resolves.toEqual([
+      expect.objectContaining({ created_at: expect.any(Date), status: "RESOLVED" }),
+    ]);
     await expect(
       db.execute(
         sql`UPDATE support_activity SET note = 'Changed' WHERE ticket_id = ${ticket}::uuid`,
