@@ -19,3 +19,15 @@ export function isIssueType(value: unknown): value is IssueType {
 export function supportSource(value: unknown): SupportSource {
   return value === "owner" || value === "payment" || value === "account" ? value : "public";
 }
+
+export const maxScreenshotBytes = 3 * 1024 * 1024;
+
+export const ticketStatuses = {
+  OPEN: "Open",
+  IN_PROGRESS: "In progress",
+  RESOLVED: "Resolved",
+} as const;
+
+export function isTicketStatus(value: unknown): value is keyof typeof ticketStatuses {
+  return typeof value === "string" && Object.hasOwn(ticketStatuses, value);
+}

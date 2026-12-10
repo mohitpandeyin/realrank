@@ -7,7 +7,9 @@ import { createSupportTicket } from "@/server/db/queries/support";
 import { readPaymentStatus } from "@/server/payments/payment-status";
 import { checkoutCookie, isCheckoutId, isPaymentToken } from "@/server/payments/session-token";
 
-import { isIssueType, supportSource } from "./options";
+import { sanitizeScreenshot } from "@/server/media/support-screenshot";
+
+import { isIssueType, maxScreenshotBytes, supportSource } from "./options";
 
 type ReportState = { reference?: string; error?: string };
 
@@ -31,6 +33,17 @@ export async function submitIssue(
     return { error: "Enter the order number as it appears on the payment screen." };
   }
 
+  const uploaded = form.get("screenshot");
+  let screenshot: Buffer | undefined;
+  if (uploaded instanceof File && uploaded.size > 0) {
+    if (uploaded.size > maxScreenshotBytes) return { error: "Use a screenshot up to 3 MB." };
+    try {
+      screenshot = await sanitizeScreenshot(uploaded);
+    } catch {
+      return { error: "Choose a valid PNG, JPEG or WebP screenshot." };
+    }
+  }
+
   try {
     const browser = await cookies();
     const ownerToken = browser.get(ownerCookie)?.value;
@@ -49,6 +62,7 @@ export async function submitIssue(
       description,
       phone: `+91${phone}`,
       orderReference: checkoutId ? null : order || null,
+      screenshot,
     });
     return id
       ? { reference: `RR-SUP-${id.toUpperCase()}` }

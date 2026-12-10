@@ -180,4 +180,15 @@
 
 - Replaced the Help placeholder with a combined FAQ and reporting page. A successful submission returns a support reference. Payment links attach checkout context only when the browser can access that checkout, and signed-in reports retain the verified owner account.
 - The report migration adds private ticket storage. Staff handling and private screenshot uploads are pending.
-- Verified locally that the payment context reveals the order field, other issue types hide it, and a browser submission returns a reference. The database test verified private table access and concurrent submission limits. Applied migration 0012 to Supabase staging with RLS enabled and API role grants revoked. Browser validation on the Vercel Preview follows.
+- Verified locally that the payment context reveals the order field, other issue types hide it, and a browser submission returns a reference. The database test verified private table access and concurrent submission limits. Applied migration 0012 to Supabase staging with RLS enabled and API role grants revoked. Deployed the combined page in 4ca2537. Submitted a fixture payment issue in the staging browser and independently verified the returned reference resolved to an OPEN ticket.
+
+
+### Staff support, attachments and owner Insights
+
+- Added one optional support screenshot per ticket. Maximum 3 MB input. Actual images are decoded, resized and converted to WebP without metadata. The object stays in the private R2 bucket under `support/`; the staff download endpoint rechecks ticket access each time.
+- Added an MFA-gated staff queue with Open, In progress and Resolved states, internal notes and append-only history. Reviewers see non-payment issues, Finance sees payment issues, and administrators see all issues and can approve pending staff identities. Direct customer replies and staff account revocation controls are follow-up operations work.
+- Added owner-scoped PostHog Insights with profile views, project views, contact clicks, per-project breakdown, date presets, custom dates, and empty/unavailable states. Real provider credentials are pending. No demo values are shown.
+- Applied migration 0013 to Supabase staging. Verified RLS is enabled and direct reads are revoked for all three API roles on staff accounts, decisions, support activity and attachments.
+- Local typecheck, targeted lint, unit tests, fresh and upgrade DB fixtures, production build and client-bundle scan passed. DB tests covered reviewer/finance separation, concurrent resolution, immutable audit history and validated screenshot decoding.
+- Staging staff setup requires `STAFF_SUPABASE_URL` and `STAFF_SUPABASE_PUBLISHABLE_KEY` scoped to Preview, confirmed email accounts, and one operator-approved bootstrap administrator. With staffing approved, create or confirm the intended Supabase Auth identity, have that person sign in once to create a pending row, verify the Auth UUID in the dashboard, and use the staging SQL Editor to mark only that identity `ACTIVE` with role `administrator`. The account holder then signs in and enrolls an authenticator. Subsequent approval is handled in Team.
+- For live Insights testing, set the isolated PostHog region, project ID, project token and query-read key on Preview. On `APP_ENV=test`, opt in with `POSTHOG_ENABLE_TEST_CAPTURE=true` only for that isolated project.

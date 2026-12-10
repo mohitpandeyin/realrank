@@ -8,6 +8,9 @@ import { PortfolioPhoto } from "@/features/portfolio/PortfolioPhoto";
 import { portfolioPrice } from "@/features/portfolio/PortfolioGrid";
 import styles from "@/features/portfolio/Portfolio.module.css";
 import profileStyles from "@/features/profile/Profile.module.css";
+import { TrackView, TrackedContact } from "@/features/insights/TrackInsight";
+import { captureEnabled } from "@/server/analytics/posthog";
+import { publicProfile } from "@/server/db/queries/profiles";
 import { publicPortfolioItem } from "@/server/db/queries/portfolio";
 
 type Props = { params: Promise<{ entitySlug: string; itemSlug: string }> };
@@ -23,8 +26,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function PortfolioItemPage({ params }: Props) {
   const { entitySlug, itemSlug } = await params;
-  const item = await getItem(entitySlug, itemSlug);
-  if (!item) notFound();
+  const [item, profile] = await Promise.all([
+    getItem(entitySlug, itemSlug),
+    publicProfile(entitySlug),
+  ]);
+  if (!item || !profile) notFound();
+  const tracking = captureEnabled();
+  const contact =
+    profile.method === "WHATSAPP"
+      ? `https://wa.me/${profile.phone.slice(1)}`
+      : `tel:${profile.phone}`;
   const price = portfolioPrice(item);
   const location = [item.locality, item.cities].filter(Boolean).join(", ");
   const unit = areaUnits.find(({ value }) => value === item.areaUnit);
@@ -41,6 +52,7 @@ export default async function PortfolioItemPage({ params }: Props) {
   return (
     <PublicShell profile>
       <div className={profileStyles.rrProfile}>
+        {tracking && <TrackView entityId={profile.id} itemId={item.id} />}
         <Link href={`/entity/${entitySlug}`}>Back to profile</Link>
         <article className={styles.detail}>
           <h1>{item.title}</h1>
@@ -59,6 +71,12 @@ export default async function PortfolioItemPage({ params }: Props) {
             </div>
           )}
           {item.description && <p>{item.description}</p>}
+          <TrackedContact
+            href={contact}
+            entityId={profile.id}
+            itemId={item.id}
+            enabled={tracking}
+          />
         </article>
       </div>
     </PublicShell>

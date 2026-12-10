@@ -6,7 +6,13 @@ import { Button } from "@/components/ui/Button";
 import { Field, Input, Select, Textarea } from "@/components/ui/Field";
 
 import { submitIssue } from "./actions";
-import { isIssueType, issueTypes, type IssueType, type SupportSource } from "./options";
+import {
+  isIssueType,
+  issueTypes,
+  maxScreenshotBytes,
+  type IssueType,
+  type SupportSource,
+} from "./options";
 import styles from "./Support.module.css";
 
 export function IssueForm({
@@ -23,6 +29,7 @@ export function IssueForm({
   const [description, setDescription] = useState("");
   const [phone, setPhone] = useState("");
   const [order, setOrder] = useState("");
+  const [fileError, setFileError] = useState(false);
 
   if (state.reference) {
     return (
@@ -96,13 +103,30 @@ export function IssueForm({
           onChange={(event) => setPhone(event.target.value)}
         />
       </Field>
+      <Field
+        id="rr-issue-screenshot"
+        label="Add a screenshot (optional)"
+        help="PNG, JPEG or WebP, up to 3 MB."
+        error={fileError ? "Use a screenshot up to 3 MB." : undefined}
+      >
+        <Input
+          id="rr-issue-screenshot"
+          name="screenshot"
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          aria-describedby={fileError ? "rr-issue-screenshot-error" : "rr-issue-screenshot-help"}
+          onChange={(event) =>
+            setFileError((event.target.files?.[0]?.size ?? 0) > maxScreenshotBytes)
+          }
+        />
+      </Field>
       <p>Keep OTPs, passwords, UPI PINs and card details private.</p>
       {state.error && (
         <p role="alert" className={styles.error}>
           {state.error}
         </p>
       )}
-      <Button type="submit" variant="primary" disabled={pending}>
+      <Button type="submit" variant="primary" disabled={pending || fileError}>
         {pending ? "Submitting…" : "Submit issue"}
       </Button>
     </form>

@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 
 import { PublicShell } from "@/components/navigation/Shells";
-import { ButtonLink } from "@/components/ui/Button";
+import { TrackView, TrackedContact } from "@/features/insights/TrackInsight";
+import { captureEnabled } from "@/server/analytics/posthog";
 import { PortfolioGrid } from "@/features/portfolio/PortfolioGrid";
 import { ProfileView } from "@/features/profile/ProfileView";
 import styles from "@/features/profile/Profile.module.css";
@@ -31,12 +32,11 @@ export default async function EntityPage({ params }: EntityPageProps) {
   return (
     <PublicShell profile>
       <div className={styles.rrProfile}>
+        {captureEnabled() && <TrackView entityId={profile.id} />}
         <ProfileView
           profile={profile}
           actions={
-            <ButtonLink variant="primary" href={contact}>
-              Contact
-            </ButtonLink>
+            <TrackedContact href={contact} entityId={profile.id} enabled={captureEnabled()} />
           }
         />
         <PortfolioGrid items={items} entitySlug={profile.slug} />

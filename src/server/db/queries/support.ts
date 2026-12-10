@@ -4,6 +4,7 @@ import { sql } from "drizzle-orm";
 
 import type { IssueType, SupportSource } from "@/features/support/options";
 import { getDatabase } from "@/server/db/client";
+import { storeScreenshot } from "@/server/media/support-screenshot";
 
 export async function createSupportTicket(ticket: {
   ownerId: string | null;
@@ -13,6 +14,7 @@ export async function createSupportTicket(ticket: {
   description: string;
   phone: string;
   orderReference: string | null;
+  screenshot?: Buffer;
 }) {
   return getDatabase().transaction(async (transaction) => {
     await transaction.execute(sql`
@@ -31,6 +33,13 @@ export async function createSupportTicket(ticket: {
       ) < 3
       RETURNING id
     `);
-    return result.rows[0]?.id ?? null;
+    const id = result.rows[0]?.id ?? null;
+    if (id && ticket.screenshot) {
+      const key = await storeScreenshot(id, ticket.screenshot);
+      await transaction.execute(sql`
+        INSERT INTO support_attachments (ticket_id, object_key) VALUES (${id}::uuid, ${key})
+      `);
+    }
+    return id;
   });
 }

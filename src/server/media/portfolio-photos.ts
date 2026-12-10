@@ -1,34 +1,14 @@
 import "server-only";
 
 import { randomUUID } from "node:crypto";
-import {
-  DeleteObjectCommand,
-  GetObjectCommand,
-  PutObjectCommand,
-  S3Client,
-} from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { sql } from "drizzle-orm";
 import sharp from "sharp";
 import { maxPhotoBytes, maxPhotos } from "@/features/portfolio/photo-limits";
 import { getDatabase } from "@/server/db/client";
 
-function storage() {
-  const account = process.env.R2_ACCOUNT_ID;
-  const bucket = process.env.R2_PORTFOLIO_BUCKET;
-  const accessKeyId = process.env.R2_ACCESS_KEY_ID;
-  const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY;
-  if (!account || !/^[a-f0-9]{32}$/.test(account) || !bucket || !accessKeyId || !secretAccessKey)
-    return null;
-  const client = new S3Client({
-    region: "auto",
-    endpoint: `https://${account}.r2.cloudflarestorage.com`,
-    credentials: { accessKeyId, secretAccessKey },
-    requestChecksumCalculation: "WHEN_REQUIRED",
-    responseChecksumValidation: "WHEN_REQUIRED",
-  });
-  return { client, bucket };
-}
+import { privateMediaStorage } from "./private-storage";
 
 function acceptsPhotos(ownerId: string, itemId: string) {
   return sql`
@@ -44,7 +24,7 @@ export async function startPhotoUpload(
   size: number,
   type: string,
 ) {
-  const target = storage();
+  const target = privateMediaStorage();
   if (!target) return { error: "Photo storage is unavailable." } as const;
   const result = await getDatabase().execute(sql`
     SELECT 1 FROM portfolio_items p JOIN entities e ON e.id = p.entity_id
@@ -67,7 +47,7 @@ export async function startPhotoUpload(
 }
 
 export async function finishPhotoUpload(ownerId: string, itemId: string, uploadId: string) {
-  const target = storage();
+  const target = privateMediaStorage();
   if (!target) return "Photo storage is unavailable.";
   const Bucket = target.bucket;
   const pendingKey = `pending/${itemId}/${uploadId}`;
@@ -130,7 +110,7 @@ export async function finishPhotoUpload(ownerId: string, itemId: string, uploadI
 }
 
 export async function photoUrl(id: string, ownerId: string | null) {
-  const target = storage();
+  const target = privateMediaStorage();
   if (!target) return null;
   const media = (
     await getDatabase().execute<{ key: string }>(sql`

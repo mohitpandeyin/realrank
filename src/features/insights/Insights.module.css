@@ -1,0 +1,87 @@
+.page,
+.section,
+.chart {
+  display: grid;
+  gap: var(--rr-space-4);
+}
+
+.page {
+  max-width: 60rem;
+  margin-inline: auto;
+  padding-block: var(--rr-space-6);
+  gap: var(--rr-space-6);
+}
+
+.page h1,
+.page h2,
+.page p,
+.page dl,
+.page dd {
+  margin: 0;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: var(--rr-space-3);
+  align-items: end;
+}
+
+.filters button {
+  justify-self: start;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: var(--rr-space-3);
+}
+
+.metrics a {
+  display: block;
+  padding: var(--rr-space-3);
+  border: 1px solid var(--rr-color-line);
+  border-radius: var(--rr-radius-1);
+}
+
+.metrics a[aria-current="true"] {
+  border-color: var(--rr-color-action);
+}
+
+.metrics strong {
+  display: block;
+  font-size: 1.5rem;
+}
+
+.chart svg {
+  display: block;
+  width: 100%;
+  height: clamp(8rem, 20vw, 14rem);
+  overflow: visible;
+}
+
+.series,
+.gridline {
+  fill: none;
+}
+
+.series {
+  stroke: var(--rr-color-action);
+  stroke-width: 2;
+}
+
+.gridline {
+  stroke: var(--rr-color-line);
+}
+
+.chartDates {
+  display: flex;
+  justify-content: space-between;
+  color: var(--rr-color-muted);
+}
+
+.chart th,
+.chart td {
+  padding: var(--rr-space-2);
+  text-align: left;
+}

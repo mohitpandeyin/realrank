@@ -64,3 +64,26 @@
 .form .error {
   color: var(--rr-color-danger);
 }
+
+.records {
+  display: grid;
+  gap: var(--rr-space-4);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.records li {
+  border-bottom: 1px solid var(--rr-color-line);
+  padding-bottom: var(--rr-space-3);
+}
+
+.records small,
+.page small {
+  overflow-wrap: anywhere;
+}
+
+.detailsText {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
