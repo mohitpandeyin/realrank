@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 
 import { FoundationPage } from "@/components/ui/FoundationPage";
 import { AccessForm } from "@/features/staff/AccessForm";
@@ -6,7 +7,8 @@ import { staffAuthConfigured } from "@/server/auth/staff";
 
 export const metadata: Metadata = { title: "Admin access" };
 
-export default function AdminAccessPage() {
+export default async function AdminAccessPage() {
+  await connection();
   const enabled = staffAuthConfigured();
   return (
     <FoundationPage
