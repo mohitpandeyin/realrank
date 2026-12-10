@@ -15,7 +15,17 @@ export function CityOpening() {
       <Button type="button" onClick={() => dialog.current?.showModal()}>
         Add a city
       </Button>
-      <dialog ref={dialog} className={styles.dialog} aria-labelledby={title}>
+      <dialog
+        ref={dialog}
+        className={styles.dialog}
+        aria-labelledby={title}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") {
+            event.preventDefault();
+            close();
+          }
+        }}
+      >
         <div className={styles.heading}>
           <h2 id={title}>List in your city</h2>
           <Button type="button" onClick={close} aria-label="Close city chooser">

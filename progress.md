@@ -165,4 +165,6 @@
 
 ### Self-service city opening
 
-- Added server-side catalog search by city, state, district and active alias. Results include recognized cities without a live index and exclude suspended, inactive or review-held records. The search endpoint is local pending the Add a city chooser, checkout validation and verified-payment activation.
+- Added server-side catalog search and an Add a city chooser. Results include recognized cities without a live index and exclude suspended, inactive or review-held records. Checkout rechecks the city server-side. The city activates atomically once the capture transaction has recorded a matching contribution and published listing.
+- Applied migration `0011` on Supabase staging and deployed `bb21c1c` to Preview. A ₹10 Razorpay Test Mode checkout opened Ujjain and placed the QA entity at #1. Confirmed the city appeared in the homepage chooser, the city index was `noindex`, and the payment handoff reached Complete your profile. No SMS was sent to the fixture number.
+- Verified the chooser at 320, 375 and 1440px. Typing alone cannot start checkout, changing the search clears the selection, and Escape closes the dialog from the search field.
