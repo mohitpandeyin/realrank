@@ -3,7 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 
 import { startOwnerSignIn, verifyOwnerSignIn } from "@/server/auth/owner-sign-in";
 import { readOwnerSession, sendPaidOtp, verifyPaidOtp } from "@/server/auth/paid-onboarding";
-import { createNewEntityCheckout } from "@/server/db/queries/payment-checkouts";
+import { getOwnerPosition } from "@/server/db/queries/owner-position";
+import type { PaymentGateway } from "@/server/payments/types";
+import { createNewEntityCheckout, createOwnerTopUp } from "@/server/db/queries/payment-checkouts";
 import {
   issueOnboardingSession,
   readOnboardingSession,
@@ -22,6 +24,75 @@ import { makePaymentToken, tokenDigest } from "@/server/payments/session-token";
 describe.skipIf(process.env.RR_TEST_PAYMENT_DB !== "1")(
   "payment status against a disposable seeded database",
   () => {
+    it("credits an existing owner exactly once and never starts onboarding", async () => {
+      const ownerId = "00000000-0000-4000-8000-000000000001";
+      const entityId = "20000000-0000-4000-8000-000000000001";
+      const token = makePaymentToken();
+      const orderId = `order_${randomUUID()}`;
+      const gateway: PaymentGateway = {
+        createOrder: vi.fn<PaymentGateway["createOrder"]>(async (order) => ({
+          id: orderId,
+          status: "created",
+          currency: order.currency,
+          amountPaise: order.amountPaise,
+        })),
+      };
+      const input = {
+        ownerId,
+        entityId,
+        citySlug: "indore",
+        amountRupees: 10n,
+        statusTokenHash: tokenDigest(token),
+        claimFirst: false,
+      };
+      await expect(
+        createOwnerTopUp({ ...input, ownerId: randomUUID() }, gateway),
+      ).resolves.toHaveProperty("error");
+      await expect(
+        createOwnerTopUp({ ...input, citySlug: "ujjain" }, gateway),
+      ).resolves.toHaveProperty("error");
+      await expect(
+        createOwnerTopUp({ ...input, claimFirst: true }, gateway),
+      ).resolves.toMatchObject({ error: expect.stringMatching(/changed/) });
+      expect(gateway.createOrder).not.toHaveBeenCalled();
+      const before = await getOwnerPosition(ownerId, entityId);
+      const result = await createOwnerTopUp(input, gateway);
+      if (!("checkout" in result)) throw new Error(result.error);
+      const checkout = result.checkout;
+      expect(await getOwnerPosition(ownerId, entityId)).toEqual(before);
+      const payload = {
+        event: "payment.captured",
+        payload: {
+          payment: {
+            entity: {
+              id: `pay_${randomUUID()}`,
+              order_id: orderId,
+              amount: 1000,
+              currency: "INR",
+              status: "captured",
+              captured: true,
+            },
+          },
+        },
+      };
+      const eventId = randomUUID();
+      await processRazorpayWebhook(eventId, payload);
+      await expect(processRazorpayWebhook(eventId, payload)).resolves.toMatchObject({
+        status: "duplicate",
+      });
+      await processRazorpayWebhook(randomUUID(), payload);
+      const after = await getOwnerPosition(ownerId, entityId);
+      expect(BigInt(after.total)).toBe(BigInt(before.total) + 1000n);
+      expect(after.cities.map(({ slug }) => slug)).toEqual(before.cities.map(({ slug }) => slug));
+      await expect(readPaymentStatus(checkout.checkoutId, token)).resolves.toMatchObject({
+        checkout_status: "CAPTURED",
+        payment_status: "CAPTURED",
+        intent: "RANK_TOP_UP",
+        entity_slug: "aarambh-realty",
+      });
+      await expect(issueOnboardingSession(checkout.checkoutId, token)).resolves.toBeNull();
+    });
+
     it("requires the initiating browser, then issues one onboarding session after capture", async () => {
       const token = makePaymentToken();
       const gatewayOrderId = `order_${randomUUID()}`;

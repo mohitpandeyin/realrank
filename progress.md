@@ -155,3 +155,9 @@
 - Added owner assignment to already-live cities using an unused included slot. Concurrent assignments serialize per entity and do not touch the Rank ledger. A two-request browser test confirmed that only one city could take the last included slot. Paid slots and opening new cities remain pending.
 - Saved the bucket-scoped R2 credentials as owner-profile Preview secrets. On Vercel deployment `9fD8Di7QwJgiWLWMN4vuh24q44ad`, a generated 64 × 48 JPEG uploaded through My Profile and reloaded from storage on the private staging draft. The public listing omitted the draft and a request without an owner session to its media endpoint returned 404. The QA draft remains private.
 - Implemented city correction to an already-live city using the same entitlement. The write ends the prior listing, records an append-only audit event, and leaves Rank credit intact. The owner must first update any Portfolio items linked to the former city. Applied migration `0010` to Supabase staging and verified audit protections. The owner UI is deployed through the owner-profile Preview.
+
+### Rank top-ups
+
+- Added an inline owner top-up below the city positions. It supports whole-rupee entry, ₹10 stepping, and an estimated first-place amount for each eligible city. An outdated target quote is rejected before checkout.
+- A confirmed capture adds credit once to the existing entity’s shared Rank total, retains its city slots, and returns the owner to their Index without a new onboarding session.
+- Verified stale-quote and authorization checks, duplicate event delivery, and the existing new-listing flow against disposable PostgreSQL. Checked the controls at 320, 375 and 1440px. The changes are local and still need a staging Razorpay Test Mode checkout.

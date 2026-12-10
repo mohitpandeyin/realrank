@@ -44,8 +44,11 @@ export default async function PaymentStatusPage({ searchParams }: PageProps<"/pa
       : closed
         ? "Payment not completed"
         : "Checking your payment";
+  const topUp = status.intent === "RANK_TOP_UP";
   const message = captured
-    ? "Verify your phone number to manage your listing."
+    ? topUp
+      ? "Your payment was added to your shared Rank total."
+      : "Verify your phone number to manage your listing."
     : reversed
       ? "The payment status has changed. Contact support with your order number for details."
       : closed
@@ -59,7 +62,12 @@ export default async function PaymentStatusPage({ searchParams }: PageProps<"/pa
         <p>{message}</p>
       </div>
       <StatusControls orderReference={status.order_reference} pending={pending} />
-      {captured && isCheckoutId(checkout) && (
+      {captured && topUp && status.entity_slug && (
+        <Link href={`/manage?listing=${status.entity_slug}#realrank-index`}>
+          View your Realrank Index
+        </Link>
+      )}
+      {captured && !topUp && isCheckoutId(checkout) && (
         <form action={continueToOnboarding.bind(null, checkout)}>
           <button className={styles.rrPrimary}>Complete your profile</button>
         </form>

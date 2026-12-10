@@ -79,3 +79,23 @@
 .cityForm button {
   justify-self: start;
 }
+
+.amountControls {
+  display: flex;
+  gap: var(--rr-space-2);
+  align-items: center;
+  margin-top: var(--rr-space-3);
+}
+
+.amountControls input {
+  min-width: 0;
+  width: 6.5rem;
+  min-height: var(--rr-control-min);
+  border: 1px solid var(--rr-color-line);
+  border-radius: var(--rr-radius-1);
+  text-align: center;
+}
+
+.amountControls button {
+  padding-inline: var(--rr-space-3);
+}

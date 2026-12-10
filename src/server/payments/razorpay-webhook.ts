@@ -116,6 +116,8 @@ export async function processRazorpayWebhook(
         existing_entity_id: string | null;
         checkout_id: string;
         checkout_status: string;
+        checkout_intent: string;
+        checkout_entity_id: string | null;
         entity_name: string;
         phone_e164: string;
         city_id: string;
@@ -130,6 +132,8 @@ export async function processRazorpayWebhook(
           payments.entity_id AS existing_entity_id,
           pending_checkouts.id AS checkout_id,
           pending_checkouts.status AS checkout_status,
+          pending_checkouts.intent AS checkout_intent,
+          pending_checkouts.entity_id AS checkout_entity_id,
           pending_checkouts.requested_entity_name AS entity_name,
           pending_checkouts.requested_contact_phone_e164 AS phone_e164,
           pending_checkout_line_items.requested_city_id AS city_id,
@@ -166,6 +170,14 @@ export async function processRazorpayWebhook(
         throw new Error("Checkout is not in a capturable state.");
       }
 
+      if (
+        payment.checkout_intent !== "NEW_ENTITY" &&
+        (payment.checkout_intent !== "RANK_TOP_UP" ||
+          !payment.existing_entity_id ||
+          payment.existing_entity_id !== payment.checkout_entity_id)
+      ) {
+        throw new Error("Checkout intent does not match an eligible Rank payment.");
+      }
       const entityId = payment.existing_entity_id ?? randomUUID();
       if (!payment.existing_entity_id) {
         await transaction.execute(sql`

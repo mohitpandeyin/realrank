@@ -11,11 +11,14 @@ export async function readPaymentStatus(checkoutId: string, token: string) {
     checkout_status: string;
     payment_status: string;
     order_reference: string;
+    intent: string;
+    entity_slug: string | null;
   }>(sql`
     SELECT c.status AS checkout_status, p.status AS payment_status,
-           p.gateway_order_id AS order_reference
+           p.gateway_order_id AS order_reference, c.intent, e.public_slug AS entity_slug
     FROM pending_checkouts c
     JOIN payments p ON p.pending_checkout_id = c.id
+    LEFT JOIN entities e ON e.id = p.entity_id
     WHERE c.id = ${checkoutId}::uuid AND c.status_token_hash = ${tokenDigest(token)}
       AND c.created_at > now() - interval '24 hours'
   `);

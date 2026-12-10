@@ -39,11 +39,9 @@ export async function createNewEntityCheckout(
   const amountPaise = input.amountRupees * 100n;
   const checkoutId = randomUUID();
   const lineItemId = randomUUID();
-  const paymentId = randomUUID();
   const idempotencyKey = `listing-entry:${checkoutId}`;
-  const database = getDatabase();
 
-  const quoteResult = await database.transaction(async (transaction) => {
+  const quoteResult = await getDatabase().transaction(async (transaction) => {
     const result = await transaction.execute<CheckoutQuoteRow>(sql`
       SELECT
         cities.id AS city_id,
@@ -89,6 +87,17 @@ export async function createNewEntityCheckout(
 
   if (!quoteResult) return null;
 
+  return issueGatewayOrder(checkoutId, null, "NEW_ENTITY", amountPaise, quoteResult, gateway);
+}
+
+async function issueGatewayOrder(
+  checkoutId: string,
+  entityId: string | null,
+  intent: "NEW_ENTITY" | "RANK_TOP_UP",
+  amountPaise: bigint,
+  quoteResult: CheckoutQuoteRow,
+  gateway: PaymentGateway,
+): Promise<NewEntityCheckout> {
   const order = await gateway.createOrder({
     amountPaise,
     currency: "INR",
@@ -96,16 +105,16 @@ export async function createNewEntityCheckout(
     notes: {
       checkout_id: checkoutId,
       city: quoteResult.city_name,
-      intent: "NEW_ENTITY",
+      intent,
     },
   });
 
-  await database.transaction(async (transaction) => {
+  await getDatabase().transaction(async (transaction) => {
     await transaction.execute(sql`
       INSERT INTO payments (
-        id, pending_checkout_id, gateway, gateway_order_id, currency, status, refund_state
+        id, pending_checkout_id, entity_id, gateway, gateway_order_id, currency, status, refund_state
       ) VALUES (
-        ${paymentId}::uuid, ${checkoutId}::uuid, 'RAZORPAY', ${order.id}, 'INR',
+        ${randomUUID()}::uuid, ${checkoutId}::uuid, ${entityId}::uuid, 'RAZORPAY', ${order.id}, 'INR',
         'ORDER_CREATED', 'NONE'
       )
     `);
@@ -128,5 +137,81 @@ export async function createNewEntityCheckout(
     currency: order.currency,
     estimatedPosition: Number(quoteResult.estimated_position),
     expiresAt,
+  };
+}
+
+export async function createOwnerTopUp(
+  input: {
+    ownerId: string;
+    entityId: string;
+    citySlug: string;
+    amountRupees: bigint;
+    statusTokenHash: string;
+    claimFirst: boolean;
+  },
+  gateway: PaymentGateway,
+): Promise<{ error: string } | { checkout: NewEntityCheckout }> {
+  if (input.amountRupees < 10n || input.amountRupees > 999_999_999n)
+    return { error: "Enter a valid Rank Amount of at least ₹10." };
+  const amountPaise = input.amountRupees * 100n;
+  const checkoutId = randomUUID();
+  const result = await getDatabase().transaction(async (tx) => {
+    const entity = (
+      await tx.execute<{ name: string; phone: string; total: string }>(sql`
+      SELECT public_name AS name, contact_phone_e164 AS phone, shared_total_ranking_credit_paise AS total
+      FROM entities WHERE id = ${input.entityId}::uuid AND owner_account_id = ${input.ownerId}::uuid
+        AND publication_status = 'PUBLISHED' AND moderation_status = 'APPROVED' FOR UPDATE
+    `)
+    ).rows[0];
+    if (!entity) return { error: "This listing is no longer available to top up." } as const;
+    const projectedTotal = BigInt(entity.total) + amountPaise;
+    const quote = (
+      await tx.execute<CheckoutQuoteRow>(sql`
+      SELECT c.id AS city_id, c.canonical_name AS city_name,
+             1 + (SELECT count(*) FROM public_city_rankings r WHERE r.city_id = c.id
+                  AND r.entity_id <> ${input.entityId}::uuid
+                  AND r.shared_total_ranking_credit_paise >= ${projectedTotal}) AS estimated_position,
+             COALESCE((SELECT max(r.shared_total_ranking_credit_paise) FROM public_city_rankings r WHERE r.city_id = c.id
+                  AND r.entity_id <> ${input.entityId}::uuid), 0) AS top_total_paise,
+             now() + interval '2 minutes' AS expires_at
+      FROM cities c JOIN city_listings l ON l.city_id = c.id
+      WHERE c.slug = ${input.citySlug} AND c.realrank_status = 'LIVE'
+        AND l.entity_id = ${input.entityId}::uuid AND l.unassigned_at IS NULL AND l.publication_status = 'PUBLISHED'
+      FOR SHARE OF l
+    `)
+    ).rows[0];
+    if (!quote) return { error: "Choose one of your active cities." } as const;
+    if (input.claimFirst) {
+      const difference = BigInt(quote.top_total_paise) - BigInt(entity.total);
+      const minimum = difference >= 0n ? difference / 100n + 1n : 10n;
+      if (input.amountRupees !== (minimum < 10n ? 10n : minimum))
+        return {
+          error: "The amount for first position has changed. Refresh and try again.",
+        } as const;
+    }
+    await tx.execute(sql`
+      INSERT INTO pending_checkouts (id, entity_id, requested_entity_name, requested_contact_phone_e164,
+        requested_city_id, intent, status, idempotency_key, expires_at, status_token_hash)
+      VALUES (${checkoutId}::uuid, ${input.entityId}::uuid, ${entity.name}, ${entity.phone},
+        ${quote.city_id}::uuid, 'RANK_TOP_UP', 'CREATED', ${`rank-top-up:${checkoutId}`}, ${quote.expires_at}, ${input.statusTokenHash})
+    `);
+    await tx.execute(sql`
+      INSERT INTO pending_checkout_line_items (pending_checkout_id, purpose, entity_id, requested_city_id,
+          target_position, quoted_competitor_total_paise, amount_paise, quote_expires_at)
+      VALUES (${checkoutId}::uuid, 'RANK_CONTRIBUTION', ${input.entityId}::uuid, ${quote.city_id}::uuid,
+        ${Number(quote.estimated_position)}, ${BigInt(quote.top_total_paise)}, ${amountPaise}, ${quote.expires_at})
+    `);
+    return { quote } as const;
+  });
+  if ("error" in result) return { error: result.error! };
+  return {
+    checkout: await issueGatewayOrder(
+      checkoutId,
+      input.entityId,
+      "RANK_TOP_UP",
+      amountPaise,
+      result.quote,
+      gateway,
+    ),
   };
 }

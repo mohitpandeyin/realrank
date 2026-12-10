@@ -10,8 +10,11 @@ export async function getOwnerPosition(ownerId: string, entityId: string) {
       city: string | null;
       slug: string | null;
       position: string | null;
+      highest_other: string | null;
     }>(sql`
-    SELECT e.shared_total_ranking_credit_paise AS total, c.canonical_name AS city, c.slug, r.position
+    SELECT e.shared_total_ranking_credit_paise AS total, c.canonical_name AS city, c.slug, r.position,
+           (SELECT max(other.shared_total_ranking_credit_paise) FROM public_city_rankings other
+            WHERE other.city_id = c.id AND other.entity_id <> e.id) AS highest_other
     FROM entities e
     LEFT JOIN city_listings l ON l.entity_id = e.id AND l.unassigned_at IS NULL AND l.publication_status = 'PUBLISHED'
     LEFT JOIN cities c ON c.id = l.city_id
@@ -20,5 +23,15 @@ export async function getOwnerPosition(ownerId: string, entityId: string) {
     ORDER BY c.canonical_name, c.slug
   `)
   ).rows;
-  return { total: rows[0]?.total ?? "0", cities: rows.filter((row) => row.city !== null) };
+  const total = rows[0]?.total ?? "0";
+  return {
+    total,
+    cities: rows
+      .filter((row) => row.city !== null)
+      .map((row) => {
+        const difference = BigInt(row.highest_other ?? "0") - BigInt(total);
+        const amount = difference / 100n + 1n;
+        return { ...row, firstAmount: amount > 10n ? String(amount) : "10" };
+      }),
+  };
 }

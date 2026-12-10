@@ -84,7 +84,7 @@ export default async function ManagePage({
         entitySlug={profile.slug}
         owner={{ entityId: profile.id, options: projectOptions }}
       />
-      <OwnerPosition index={index} />
+      <OwnerPosition index={index} entityId={profile.id} />
       {profile.published && (
         <OwnerCities key={profile.id} entityId={profile.id} choices={choices} />
       )}

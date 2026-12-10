@@ -2,9 +2,9 @@
 
 import { ArrowRight, CornerDownLeft, Minus, Plus } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useState } from "react";
 
+import { useRazorpayCheckout } from "@/features/payments/useRazorpayCheckout";
 import { startListingCheckout } from "./actions";
 import { formatRankAmount, stepRankAmount } from "./amount";
 import styles from "./ListingEntryForm.module.css";
@@ -26,62 +26,17 @@ export function ListingEntryForm({
   initialAmountRupees,
   firstPlaceAmountRupees,
 }: ListingEntryFormProps) {
-  const router = useRouter();
   const checkoutAction = startListingCheckout.bind(null, citySlug);
   const [state, formAction, pending] = useActionState(checkoutAction, initialListingEntryState);
   const [entityName, setEntityName] = useState("");
   const [contactNumber, setContactNumber] = useState("");
   const [rankAmount, setRankAmount] = useState(initialAmountRupees);
-  const [checkoutMessage, setCheckoutMessage] = useState<string | null>(null);
-  const openedOrderId = useRef<string | null>(null);
 
-  useEffect(() => {
-    if (state.status !== "checkout" || !state.checkout) return;
-    if (openedOrderId.current === state.checkout.orderId) return;
-    const checkoutDetails = state.checkout;
-
-    let cancelled = false;
-    const script = document.createElement("script");
-    script.src = "https://checkout.razorpay.com/v1/checkout.js";
-    script.async = true;
-    script.onload = () => {
-      if (cancelled) return;
-      type RazorpayConstructor = new (options: Record<string, unknown>) => { open(): void };
-      const Razorpay = (window as typeof window & { Razorpay?: RazorpayConstructor }).Razorpay;
-      if (!Razorpay) {
-        setCheckoutMessage("Secure payment could not be loaded. Please try again.");
-        return;
-      }
-
-      const showPaymentStatus = () =>
-        router.push(`/payment/status?checkout=${checkoutDetails.checkoutId}`);
-      const checkout = new Razorpay({
-        key: checkoutDetails.publicKeyId,
-        amount: checkoutDetails.amountPaise,
-        currency: checkoutDetails.currency,
-        name: "Realrank",
-        description: `Rank Amount for ${entityName}`,
-        order_id: checkoutDetails.orderId,
-        prefill: { contact: `+91${contactNumber}` },
-        theme: { color: "#cc4f2a" },
-        handler: showPaymentStatus,
-        modal: {
-          ondismiss: showPaymentStatus,
-        },
-      });
-      openedOrderId.current = checkoutDetails.orderId;
-      checkout.open();
-    };
-    script.onerror = () => {
-      if (!cancelled) setCheckoutMessage("Secure payment could not be loaded. Please try again.");
-    };
-    document.head.append(script);
-
-    return () => {
-      cancelled = true;
-      script.remove();
-    };
-  }, [contactNumber, entityName, router, state]);
+  const checkoutMessage = useRazorpayCheckout(
+    state.checkout,
+    `Rank Amount for ${entityName}`,
+    `+91${contactNumber}`,
+  );
 
   return (
     <form className={styles.rrEntry} id="rr-entry-form" action={formAction} noValidate>
