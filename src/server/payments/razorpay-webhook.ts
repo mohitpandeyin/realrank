@@ -116,10 +116,13 @@ export async function processRazorpayWebhook(
         existing_entity_id: string | null;
         checkout_id: string;
         checkout_status: string;
+        checkout_intent: string;
+        checkout_entity_id: string | null;
         entity_name: string;
         phone_e164: string;
         city_id: string;
         amount_paise: string | bigint;
+        purpose: "RANK_CONTRIBUTION" | "CITY_SLOT_PURCHASE";
       };
 
       const paymentResult = await transaction.execute<PaymentRow>(sql`
@@ -130,15 +133,19 @@ export async function processRazorpayWebhook(
           payments.entity_id AS existing_entity_id,
           pending_checkouts.id AS checkout_id,
           pending_checkouts.status AS checkout_status,
+          pending_checkouts.intent AS checkout_intent,
+          pending_checkouts.entity_id AS checkout_entity_id,
           pending_checkouts.requested_entity_name AS entity_name,
           pending_checkouts.requested_contact_phone_e164 AS phone_e164,
           pending_checkout_line_items.requested_city_id AS city_id,
-          pending_checkout_line_items.amount_paise
+          pending_checkout_line_items.amount_paise,
+          pending_checkout_line_items.purpose
         FROM payments
         JOIN pending_checkouts ON pending_checkouts.id = payments.pending_checkout_id
         JOIN pending_checkout_line_items
           ON pending_checkout_line_items.pending_checkout_id = pending_checkouts.id
-         AND pending_checkout_line_items.purpose = 'RANK_CONTRIBUTION'
+         AND pending_checkout_line_items.purpose = CASE WHEN pending_checkouts.intent = 'CITY_SLOT_PURCHASE'
+           THEN 'CITY_SLOT_PURCHASE' ELSE 'RANK_CONTRIBUTION' END
         WHERE payments.gateway = 'RAZORPAY'
           AND payments.gateway_order_id = ${captured.order_id}
         FOR UPDATE OF payments, pending_checkouts
@@ -166,7 +173,20 @@ export async function processRazorpayWebhook(
         throw new Error("Checkout is not in a capturable state.");
       }
 
+      const citySlot = payment.checkout_intent === "CITY_SLOT_PURCHASE";
+      if (
+        payment.checkout_intent !== "NEW_ENTITY" &&
+        ((payment.checkout_intent !== "RANK_TOP_UP" && !citySlot) ||
+          !payment.existing_entity_id ||
+          payment.existing_entity_id !== payment.checkout_entity_id)
+      ) {
+        throw new Error("Checkout intent does not match an eligible payment.");
+      }
       const entityId = payment.existing_entity_id ?? randomUUID();
+      if (citySlot)
+        await transaction.execute(
+          sql`SELECT 1 FROM entities WHERE id = ${entityId}::uuid FOR NO KEY UPDATE`,
+        );
       if (!payment.existing_entity_id) {
         await transaction.execute(sql`
           INSERT INTO entities (
@@ -195,13 +215,38 @@ export async function processRazorpayWebhook(
           id, payment_id, purpose, entity_id, requested_city_id, amount_paise,
           allocation_reference
         ) VALUES (
-          ${paymentLineItemId}::uuid, ${payment.payment_id}::uuid, 'RANK_CONTRIBUTION',
+          ${paymentLineItemId}::uuid, ${payment.payment_id}::uuid, ${payment.purpose},
           ${entityId}::uuid, ${payment.city_id}::uuid, ${BigInt(payment.amount_paise)},
-          ${`razorpay:${captured.id}:rank`}
+          ${`razorpay:${captured.id}:${citySlot ? "city-slot" : "rank"}`}
         )
       `);
 
-      await transaction.execute(sql`
+      if (citySlot) {
+        const slot = (
+          await transaction.execute<{ id: string }>(sql`
+          INSERT INTO city_slots (entity_id, slot_number, entitlement_source, purchase_payment_line_item_id)
+          SELECT ${entityId}::uuid, GREATEST(3, COALESCE(max(slot_number), 3)) + 1,
+            'PAID', ${paymentLineItemId}::uuid FROM city_slots WHERE entity_id = ${entityId}::uuid
+          RETURNING id
+        `)
+        ).rows[0];
+        // Keep the purchased slot available if the requested city changed eligibility in checkout.
+        const live = await transaction.execute(sql`
+          SELECT 1 FROM cities c JOIN entities e ON e.id = ${entityId}::uuid
+          WHERE c.id = ${payment.city_id}::uuid AND c.catalog_status = 'AVAILABLE'
+            AND c.source_active AND c.realrank_status = 'LIVE'
+            AND e.publication_status = 'PUBLISHED' AND e.moderation_status = 'APPROVED'
+            AND NOT EXISTS (SELECT 1 FROM city_listings l WHERE l.entity_id = e.id
+              AND l.city_id = c.id AND l.unassigned_at IS NULL)
+          FOR SHARE OF c
+        `);
+        if (live.rows.length)
+          await transaction.execute(sql`
+          INSERT INTO city_listings (entity_id, city_slot_id, city_id, activated_at, publication_status)
+          VALUES (${entityId}::uuid, ${slot.id}::uuid, ${payment.city_id}::uuid, now(), 'PUBLISHED')
+        `);
+      } else {
+        await transaction.execute(sql`
         INSERT INTO ranking_contributions (
           id, entity_id, amount_paise, source, payment_line_item_id
         ) VALUES (
@@ -209,6 +254,7 @@ export async function processRazorpayWebhook(
           'PAYMENT', ${paymentLineItemId}::uuid
         )
       `);
+      }
 
       if (!payment.existing_entity_id) {
         const citySlotIds = [randomUUID(), randomUUID(), randomUUID()];
@@ -233,7 +279,7 @@ export async function processRazorpayWebhook(
         UPDATE pending_checkout_line_items
         SET entity_id = ${entityId}::uuid
         WHERE pending_checkout_id = ${payment.checkout_id}::uuid
-          AND purpose = 'RANK_CONTRIBUTION'
+          AND purpose = ${payment.purpose}
       `);
       await transaction.execute(sql`
         UPDATE pending_checkouts
