@@ -12,7 +12,7 @@
 
 - Use the existing branch above and its [staging Preview](https://realrank-git-codex-milestone-2-o-060731-mohitpandeyins-projects.vercel.app). The earlier staging.realrank.in deployment may track a different branch.
 - Read AGENTS.md, this file, and the relevant feature documentation. Consult the approved wireframes only for the current slice.
-- Latest verified staging application deployment: `05b9849` includes payment reversal evidence, SEO/policy pages, HTTP safeguards and shared profile improvements. Payments, Cities, Team, Entities and portfolio moderation have passed authenticated staging acceptance.
+- Latest verified staging application deployment: `d992df1` includes payment reversal evidence, SEO/policy pages, HTTP safeguards, shared profile improvements, and the accessibility/backup release checks. Payments, Cities, Team, Entities and portfolio moderation have passed authenticated staging acceptance.
 - Staff portfolio review has passed staging acceptance. The synthetic `Staging QA — Portfolio review` item is published on [Test Realty](https://realrank-git-codex-milestone-2-o-060731-mohitpandeyins-projects.vercel.app/entity/test-realty-24585a5f), including its existing photo.
 - Milestone 5 accepted: real authenticated staff reviewed an existing Test Mode city-slot payment, temporarily reviewed/blocked/restored Ujjain, and exercised Team lifecycle with an isolated synthetic account. Test Realty still has ₹2,010 Rank and four cities. The QA staff record is disabled and has no Supabase Auth identity. No live gateway refund or production data change occurred.
 - Migrations 0016, 0017 and 0018 are applied on staging; do not reapply. The current launch-hardening changes require no new migration.
@@ -308,3 +308,5 @@
 
 - The expanded release validation passed again with the backup check included: 23 regular unit tests, 16 database-suite tests, fresh/upgrade/restore schema and concurrency checks, typecheck, complete lint/format, production build and client bundle scan. The production-dependency audit reported no known vulnerabilities at execution time. This is not a security certification.
 - Added the [release and incident runbook](docs/release-operations.md), including rollback/reconciliation, monitoring signals, staff MFA recovery and hosted backup verification. Updated the database README with migration order through 0018 and the restore test command.
+
+- Vercel reported successful Preview deployment of d992df1. Reloaded the Ujjain public index and verified the corrected Claim accessible names, noindex, and unchanged ₹2,010 Rank. Opened Test Realty and confirmed the approved QA portfolio item, its loaded image and the retained Rank total.
