@@ -1,12 +1,20 @@
 # Realrank implementation progress
 
-**Last updated:** 10 December 2026
+**Last updated:** 11 December 2026
 
 **Current branch:** `codex/milestone-2-owner-profile`
 
-**Current milestone:** Milestone 4 — Insights and support
+**Current milestone:** Milestone 5 — Admin operations
 
-**Current slice:** Combined Help & Support with private issue reporting
+**Current slice:** Staff portfolio review and publishing
+
+## Resume here
+
+- Use the existing branch above and its [staging Preview](https://realrank-git-codex-milestone-2-o-060731-mohitpandeyins-projects.vercel.app). The earlier staging.realrank.in deployment may track a different branch.
+- Read AGENTS.md, this file, and the relevant feature documentation. Consult the approved wireframes only for the current slice.
+- Next validation: sign in to /admin with the approved staging staff account and authenticator, return the existing `Staging QA — Portfolio review` project with a reason, re-submit from Test Realty, approve with its photo, and verify its public listing and detail.
+- Remaining MVP after that: admin entity, payment and city operations, staff/team lifecycle and audit checks; then launch hardening per the [blueprint](docs/final-implementation-blueprint.md#milestone-5--admin-operations). Review the actual existing routes before implementing each slice.
+- Keep work scoped to one end-to-end slice, use targeted tests while editing, run release checks before publishing, and record deployment and verification results here. A fresh chat can resume from this section without repeating the full conversation.
 
 ## Completed
 
@@ -194,3 +202,14 @@
 - For live Insights testing, set the isolated PostHog region, project ID, project token and query-read key on Preview. On `APP_ENV=test`, opt in with `POSTHOG_ENABLE_TEST_CAPTURE=true` only for that isolated project.
 - Deployed staff support, attachments and Insights to the owner-profile Preview in c6006c5. A browser submission of a generated PNG returned a real support reference. Supabase confirmed an OPEN ticket and a linked private WebP object. The browser was sent to staff access when opening the ticket without a staff session, and it could not open the attachment endpoint.
 - Signed in as the staging owner, confirmed Insights opened for Test Realty, tested the custom date controls, and verified the honest unavailable state while PostHog is unconfigured. Provider-backed staff sign-in, authenticated screenshot download, and real Insights data remain pending.
+- Verified the EU PostHog integration on the owner-profile staging Preview on 11 December 2026. A public visit to the Test Realty fixture generated one `entity_profile_viewed` event. PostHog showed the event, and owner Insights showed **Profile views 1**. Release 754ca47 corrected the unsupported date conversion while retaining Asia/Kolkata reporting boundaries.
+- Verified the first staging staff identity has the active administrator role. Supabase showed no authenticator enrollment for that identity during the analytics check, so authenticated staff downloads remain unverified.
+- Verified staff MFA end to end on 11 December 2026. An old sign-in tab first submitted an action from an earlier deployment and returned 409. Reloading the sign-in page let the approved staff account complete Realrank authenticator verification. The resulting session opened the protected QA ticket and downloaded its private screenshot as a valid 96 × 64 WebP.
+- The first authenticated visit to the Support queue revealed that the raw database driver returned timestamp strings. Release 7fb7318 normalized ticket and activity timestamps. Typecheck, targeted lint and seeded database tests passed, and the deployed queue rendered the signed-in ticket list.
+
+### Staff portfolio review
+
+- Added reviewer/admin access to the pending portfolio queue at /admin, project details, authenticated private photo previews, mandatory reasons for returns and explicit approval/photo selection.
+- Recorded the staff identity in the append-only review history using migration 0014 and the existing transactional review function. A stale submission cannot be approved or returned after resubmission, and finance staff cannot decide reviews.
+- Applied migration 0014 to the staging database. Verified the audit trigger is enabled and public API execution is revoked.
+- Local PostgreSQL integration tests passed for staff role checks, owner-visible return reasons, stale submissions, public approval with a photo and actor attribution. The existing staging Test Realty draft with an uploaded photo was submitted as Staging QA — Portfolio review. It remains awaiting the live staff workflow check.

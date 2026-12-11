@@ -7,7 +7,10 @@ import { PortfolioPhoto } from "./PortfolioPhoto";
 import { PortfolioEditor } from "./PortfolioEditor";
 import styles from "./Portfolio.module.css";
 
-export function portfolioPrice(item: PortfolioItem, compact = false) {
+export function portfolioPrice(
+  item: Pick<PortfolioItem, "price" | "price_context">,
+  compact = false,
+) {
   if (!item.price) return null;
   const rupees = Number(item.price) / 100;
   const amount = new Intl.NumberFormat("en-IN", {

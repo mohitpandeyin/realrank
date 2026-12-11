@@ -1,10 +1,10 @@
 import "server-only";
 
 import { randomUUID } from "node:crypto";
-import { GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
+import { PutObjectCommand } from "@aws-sdk/client-s3";
 import sharp from "sharp";
 
-import { privateMediaStorage } from "./private-storage";
+import { privateMediaStorage, readPrivateImage } from "./private-storage";
 
 export async function sanitizeScreenshot(file: File) {
   const input = sharp(await file.arrayBuffer(), {
@@ -43,13 +43,6 @@ export async function storeScreenshot(ticketId: string, image: Buffer) {
   return key;
 }
 
-export async function readScreenshot(key: string) {
-  const target = privateMediaStorage();
-  if (!target || !key.startsWith("support/")) return null;
-
-  const object = await target.client.send(
-    new GetObjectCommand({ Bucket: target.bucket, Key: key }),
-    { abortSignal: AbortSignal.timeout(8000) },
-  );
-  return object.Body?.transformToWebStream() ?? null;
+export function readScreenshot(key: string) {
+  return key.startsWith("support/") ? readPrivateImage(key) : null;
 }

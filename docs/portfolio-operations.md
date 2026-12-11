@@ -1,6 +1,6 @@
 # Portfolio upload and review
 
-Apply migration `0009_portfolio_review.sql` before deploying this slice. Existing approved items keep their publication state and URLs.
+Apply migrations `0009_portfolio_review.sql` and `0014_staff_portfolio_review.sql` before deploying the staff review queue. Existing approved items keep their publication state and URLs.
 
 ## Photo storage
 
@@ -10,7 +10,9 @@ Configure `R2_ACCOUNT_ID`, `R2_PORTFOLIO_BUCKET`, `R2_ACCESS_KEY_ID` and `R2_SEC
 
 Owners save a draft, optionally attach photos, and submit the draft for review. An active primary city is required. A submitted draft is locked until a reviewer returns or approves it.
 
-Until staff accounts and the admin review UI are wired, use a restricted database operator account to inspect submitted records and the photos in the private bucket. Approve only the photo IDs you reviewed. The decision reason is logged. Write return reasons for the owner, as they are shown in My Profile.
+Reviewers and administrators can open **Review queue** in the staff console, inspect submitted photos, and either return a project with a reason or approve it with the selected photos. A returned project stays private, and the owner sees the reason in My Profile. Each decision records the staff actor. A saved review form can only act on the submission it originally loaded.
+
+For operational recovery, a restricted database operator can use the existing manual procedure below. The SQL fallback records the database role.
 
 ```sql
 SELECT id, title, submitted_for_review_at
