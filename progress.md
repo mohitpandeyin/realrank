@@ -303,10 +303,12 @@
 - [ ] Legal: business identity and support/privacy contacts, applicable jurisdiction, retention/deletion policy, reviewed Terms, Privacy and Refund policy before enabling public launch.
 - [ ] Providers: subscribe to and verify genuine Razorpay Test Mode refund/dispute delivery, then separately configure and verify production Razorpay, MSG91, R2 and PostHog. Do not enable live checkout without approval.
 - [ ] Operations: production backup retention and recovery drill, monitoring/alerts, deployment rollback rehearsal and staff MFA recovery process.
-- [ ] Quality: remaining wireframe parity (including header Help behavior), authenticated accessibility, manual keyboard/screen-reader and real-device/performance review. Define city/category/project index thresholds; split sitemaps if the initial profile limit approaches.
+- [ ] Quality: remaining full wireframe parity, authenticated accessibility, manual keyboard/screen-reader and real-device/performance review. Define city/category/project index thresholds; split sitemaps if the initial profile limit approaches.
 - [ ] Release: explicit production launch approval. Search indexing and live checkout remain disabled.
 
 - The expanded release validation passed again with the backup check included: 23 regular unit tests, 16 database-suite tests, fresh/upgrade/restore schema and concurrency checks, typecheck, complete lint/format, production build and client bundle scan. The production-dependency audit reported no known vulnerabilities at execution time. This is not a security certification.
 - Added the [release and incident runbook](docs/release-operations.md), including rollback/reconciliation, monitoring signals, staff MFA recovery and hosted backup verification. Updated the database README with migration order through 0018 and the restore test command.
 
 - Vercel reported successful Preview deployment of d992df1. Reloaded the Ujjain public index and verified the corrected Claim accessible names, noindex, and unchanged ₹2,010 Rank. Opened Test Realty and confirmed the approved QA portfolio item, its loaded image and the retained Rank total.
+
+- Closed the locked Help-header parity gap using one shared Radix dropdown with Realrank CSS Modules/tokens across public profile, owner and transaction shells. The home header remains unchanged. The menu routes to Get help, Report an issue and Ranking policy, preserves owner context and preselects listing reports from public profiles. Keyboard entry, arrow navigation, Escape restoration, route selection and open-menu accessibility were exercised in both Chromium viewport projects. The full 42-case run passed and the expanded 14-case accessibility suite passed (including both new open-menu checks).

@@ -16,3 +16,13 @@ for (const path of ["/", "/how-it-works", "/ranking-policy", "/help", "/access",
     ).toEqual([]);
   });
 }
+
+test("open Help menu meets automated accessibility checks", async ({ page }) => {
+  await page.goto("/how-it-works");
+  await page.getByRole("button", { name: "Help" }).click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(results.violations.map(({ id }) => id)).toEqual([]);
+});

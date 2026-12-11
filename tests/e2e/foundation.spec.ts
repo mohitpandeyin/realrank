@@ -133,10 +133,33 @@ test("owner pages require a verified session", async ({ page }) => {
 
 test("transaction shell keeps help accessible", async ({ page }) => {
   await page.goto("/access");
-  await expect(page.getByRole("link", { name: /help/i })).toBeVisible();
+  const help = page.getByRole("button", { name: "Help" });
+  await expect(help).toBeVisible();
+  await help.focus();
+  await help.press("Enter");
+  const menu = page.getByRole("menu");
+  await expect(menu).toBeVisible();
+  await expect(menu.getByRole("menuitem", { name: "Get help" })).toBeFocused();
+  await menu.getByRole("menuitem", { name: "Get help" }).press("ArrowDown");
+  await expect(menu.getByRole("menuitem", { name: "Report an issue" })).toBeFocused();
+  await menu.getByRole("menuitem", { name: "Report an issue" }).press("Escape");
+  await expect(menu).toHaveCount(0);
+  await expect(help).toBeFocused();
   await expect(
     page.getByRole("heading", { level: 1, name: "Manage your Realrank profile" }),
   ).toBeVisible();
+});
+
+test("Help menu routes to the combined support sections", async ({ page }) => {
+  await page.goto("/how-it-works");
+  await page.getByRole("button", { name: "Help" }).click();
+  const menu = page.getByRole("menu");
+  await menu.getByRole("menuitem", { name: "Report an issue" }).click();
+  await expect(page).toHaveURL(/intent=report#rr-report-issue$/);
+  await expect(page.getByRole("heading", { name: "Report an issue" })).toBeVisible();
+  await page.getByRole("button", { name: "Help" }).click();
+  await page.getByRole("menuitem", { name: "Ranking policy" }).click();
+  await expect(page).toHaveURL(/\/ranking-policy$/);
 });
 
 test("payment status hides details without a checkout session", async ({ page }) => {

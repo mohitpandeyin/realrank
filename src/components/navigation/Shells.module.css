@@ -66,6 +66,36 @@
   border: 1px solid var(--rr-color-line);
   border-radius: var(--rr-radius-pill);
   background: var(--rr-color-surface);
+  padding-block: 0;
+  cursor: pointer;
+  font: inherit;
+}
+
+.rrHelpMenu {
+  z-index: var(--rr-layer-overlay);
+  min-width: 180px;
+  padding: var(--rr-space-1);
+  border: 1px solid var(--rr-color-line);
+  border-radius: var(--rr-radius-2);
+  background: var(--rr-color-surface);
+  box-shadow: var(--rr-shadow-soft);
+}
+
+.rrHelpMenuItem {
+  display: flex;
+  min-height: var(--rr-control-min);
+  align-items: center;
+  padding-inline: var(--rr-space-3);
+  border-radius: var(--rr-radius-1);
+  color: var(--rr-color-text);
+  text-decoration: none;
+  cursor: pointer;
+  outline: none;
+}
+
+.rrHelpMenuItem[data-highlighted] {
+  background: var(--rr-color-quiet);
+  color: var(--rr-color-text);
 }
 
 .rrHelpLink {

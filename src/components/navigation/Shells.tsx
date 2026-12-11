@@ -1,9 +1,10 @@
-import { ChevronDown, HelpCircle, MapPin } from "lucide-react";
+import { ChevronDown, MapPin } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { BrandLogo } from "@/components/brand/BrandLogo";
 
+import { HelpMenu } from "./HelpMenu.client";
 import { OwnerNavigation } from "./OwnerNavigation";
 import styles from "./Shells.module.css";
 
@@ -38,10 +39,7 @@ export function PublicShell({
                 </Link>
               </>
             ) : (
-              <Link className={styles.rrHelpLink} href="/help" aria-label="Help">
-                <HelpCircle aria-hidden="true" size={18} />
-                <span>Help</span>
-              </Link>
+              <HelpMenu listingReport={profile} />
             )}
           </div>
         </nav>
@@ -67,9 +65,7 @@ export function TransactionShell({ children }: ShellProps) {
       <header className={styles.rrStickyHeader}>
         <nav className={styles.rrHeaderInner} aria-label="Transaction navigation">
           <BrandLogo />
-          <Link className={styles.rrIconLink} href="/help" aria-label="Get help">
-            <HelpCircle aria-hidden="true" size={20} />
-          </Link>
+          <HelpMenu iconOnly />
         </nav>
       </header>
       <main className={styles.rrFocusedMain}>{children}</main>
@@ -83,10 +79,7 @@ export function OwnerShell({ children }: ShellProps) {
       <header className={styles.rrStickyHeader}>
         <nav className={styles.rrHeaderInner} aria-label="Owner header">
           <BrandLogo />
-          <Link className={styles.rrHelpLink} href="/help?context=owner" aria-label="Help">
-            <HelpCircle aria-hidden="true" size={18} />
-            <span>Help</span>
-          </Link>
+          <HelpMenu context="owner" />
         </nav>
       </header>
       <main className={styles.rrOwnerMain}>{children}</main>
