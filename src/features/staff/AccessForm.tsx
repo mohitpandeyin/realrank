@@ -4,18 +4,23 @@ import { useActionState, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
-import styles from "@/features/support/Support.module.css";
+import styles from "./StaffAccess.module.css";
 
 import { requestStaffAccess, signInStaff, verifyStaff } from "./actions";
 
 export function AccessForm() {
   const [registering, setRegistering] = useState(false);
   return (
-    <div className={styles.section}>
+    <div>
+      <div className={styles.tabs} aria-label="Admin access options">
+        <button type="button" aria-pressed={!registering} onClick={() => setRegistering(false)}>
+          Log in
+        </button>
+        <button type="button" aria-pressed={registering} onClick={() => setRegistering(true)}>
+          Request access
+        </button>
+      </div>
       {registering ? <RegistrationForm /> : <SignInForm />}
-      <Button type="button" onClick={() => setRegistering((current) => !current)}>
-        {registering ? "Back to sign in" : "Request staff access"}
-      </Button>
     </div>
   );
 }
@@ -42,8 +47,9 @@ function RegistrationForm() {
       {state.error && <p role="alert">{state.error}</p>}
       {state.notice && <p role="status">{state.notice}</p>}
       <Button variant="primary" type="submit" disabled={pending}>
-        Request access
+        Submit access request
       </Button>
+      <p>Verify your email first. An existing administrator must approve your access.</p>
     </form>
   );
 }
@@ -70,7 +76,7 @@ function SignInForm() {
       {state.error && <p role="alert">{state.error}</p>}
       {state.notice && <p role="status">{state.notice}</p>}
       <Button variant="primary" type="submit" disabled={pending}>
-        Sign in
+        Log in
       </Button>
     </form>
   );
@@ -80,6 +86,8 @@ function AuthenticatorForm({ initial }: { initial: Awaited<ReturnType<typeof sig
   const [state, verify, pending] = useActionState(verifyStaff, initial);
   return (
     <form className={styles.form} action={verify}>
+      <strong>Security check</strong>
+      <p>Enter the six-digit code from your authenticator app.</p>
       {state.secret && (
         <div>
           <p>Add Realrank to your authenticator using this setup key.</p>

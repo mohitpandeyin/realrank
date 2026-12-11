@@ -13,14 +13,18 @@ export function portfolioPrice(
 ) {
   if (!item.price) return null;
   const rupees = Number(item.price) / 100;
-  const amount = new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    minimumFractionDigits: 0,
-    notation: compact ? "compact" : "standard",
-    compactDisplay: "long",
-    maximumFractionDigits: 2,
-  }).format(rupees);
+  const unit =
+    compact && rupees >= 10000000
+      ? { factor: 10000000, label: " crore" }
+      : compact && rupees >= 100000
+        ? { factor: 100000, label: " lakh" }
+        : { factor: 1, label: "" };
+  const amount =
+    "₹" +
+    new Intl.NumberFormat("en-IN", {
+      maximumFractionDigits: 2,
+    }).format(rupees / unit.factor) +
+    unit.label;
   return item.price_context === "MONTH" ? `${amount}/mo` : amount;
 }
 
@@ -28,16 +32,18 @@ export function PortfolioGrid({
   items,
   entitySlug,
   owner,
+  relatedLabel,
 }: {
   items: PortfolioItem[];
   entitySlug: string;
   owner?: { entityId: string; options: PortfolioOptions };
+  relatedLabel?: string;
 }) {
-  if (!owner && !items.length) return null;
+  if (relatedLabel && !items.length) return null;
   return (
     <section className={styles.section} aria-labelledby="rr-portfolio-title">
       <div className={styles.heading}>
-        <h2 id="rr-portfolio-title">Portfolio</h2>
+        <h2 id="rr-portfolio-title">{relatedLabel || "Portfolio"}</h2>
         {owner && <PortfolioEditor {...owner} />}
       </div>
       {items.length ? (
@@ -45,6 +51,18 @@ export function PortfolioGrid({
           {items.map((item) => {
             const live = item.live;
             const price = portfolioPrice(item, item.price_context !== "MONTH");
+            const updated =
+              item.updated && Number.isFinite(Date.parse(item.updated))
+                ? "Updated " +
+                  new Intl.DateTimeFormat("en-IN", {
+                    day: "numeric",
+                    month: "short",
+                    timeZone: "Asia/Kolkata",
+                  }).format(new Date(item.updated))
+                : null;
+            const meta = [[item.locality, item.cities].filter(Boolean).join(", "), updated]
+              .filter(Boolean)
+              .join(" · ");
             const content = (
               <>
                 <span className={styles.thumbnail}>
@@ -56,9 +74,7 @@ export function PortfolioGrid({
                   {price && <span className={styles.price}>{price}</span>}
                 </span>
                 <strong>{item.title}</strong>
-                {(item.locality || item.cities) && (
-                  <small>{[item.locality, item.cities].filter(Boolean).join(", ")}</small>
-                )}
+                {meta && <small>{meta}</small>}
               </>
             );
             return (
@@ -90,7 +106,15 @@ export function PortfolioGrid({
           })}
         </ul>
       ) : (
-        <p className={styles.muted}>No projects yet.</p>
+        <div className={styles.emptyPortfolio}>
+          <ImageIcon size={25} aria-hidden="true" />
+          <strong>
+            {owner ? "Add your first portfolio item" : "No portfolio items shared yet"}
+          </strong>
+          {owner && (
+            <p className={styles.muted}>Add a project to show visitors what’s available.</p>
+          )}
+        </div>
       )}
     </section>
   );

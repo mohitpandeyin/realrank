@@ -61,6 +61,9 @@ export default async function HomePage({ searchParams }: HomeProps) {
             ))}
           </ul>
           <CityOpening />
+          <p>
+            Already listed? <ButtonLink href="/access">Login</ButtonLink>
+          </p>
         </FoundationPage>
       </PublicShell>
     );

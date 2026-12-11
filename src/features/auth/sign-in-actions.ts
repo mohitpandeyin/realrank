@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { signInCookie, startOwnerSignIn, verifyOwnerSignIn } from "@/server/auth/owner-sign-in";
-import { ownerCookie } from "@/server/auth/paid-onboarding";
+import { ownerCookie, revokeOwnerSession } from "@/server/auth/paid-onboarding";
 import { isPaymentToken, makePaymentToken } from "@/server/payments/session-token";
 
 const cookieOptions = {
@@ -47,4 +47,12 @@ export async function completeSignIn(_previous: string, formData: FormData) {
   jar.set(signInCookie, "", { ...cookieOptions, path: "/access", maxAge: 0 });
   jar.set(ownerCookie, owner.token, { ...cookieOptions, path: "/", expires: owner.expiresAt });
   redirect("/manage");
+}
+
+export async function signOutOwner() {
+  const jar = await cookies();
+  const token = jar.get(ownerCookie)?.value;
+  if (isPaymentToken(token)) await revokeOwnerSession(token);
+  jar.delete(ownerCookie);
+  redirect("/access");
 }

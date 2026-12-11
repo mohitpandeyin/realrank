@@ -21,10 +21,12 @@ export function OwnerPosition({
   );
   return (
     <section className={styles.section} id="realrank-index" aria-labelledby="rr-owner-index-title">
-      <h2 id="rr-owner-index-title">Realrank Index</h2>
-      <p className={styles.total}>
-        Rank total <strong>{rupees.format(Number(index.total) / 100)}</strong>
-      </p>
+      <div className={styles.sectionHead}>
+        <h2 id="rr-owner-index-title">Realrank Index</h2>
+        <p className={styles.total}>
+          Rank total <strong>{rupees.format(Number(index.total) / 100)}</strong>
+        </p>
+      </div>
       {index.cities.length > 0 ? (
         <ul aria-label="City positions">
           {index.cities.map(({ city, slug, position }) => (

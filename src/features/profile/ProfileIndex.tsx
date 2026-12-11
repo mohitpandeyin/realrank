@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Info } from "lucide-react";
+import { ChevronRight, Info } from "lucide-react";
 import styles from "./Profile.module.css";
 
 const rupees = new Intl.NumberFormat("en-IN", {
@@ -37,7 +37,11 @@ export function ProfileIndex({
         href={owner ? "#realrank-index" : "/ranking-policy"}
         aria-label={owner ? "Manage Rank total" : "How ranking works"}
       >
-        <Info size={18} aria-hidden="true" />
+        {owner ? (
+          <ChevronRight size={18} aria-hidden="true" />
+        ) : (
+          <Info size={18} aria-hidden="true" />
+        )}
       </Link>
     </section>
   );

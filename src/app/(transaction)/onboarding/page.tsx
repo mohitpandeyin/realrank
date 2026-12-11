@@ -22,12 +22,13 @@ export default async function OnboardingPage() {
       <section className={styles.rrPayment}>
         {session ? (
           <>
-            <h1>Complete your profile</h1>
-            <p>To manage this listing, verify the mobile number ending in {session.last_four}.</p>
             {paidOtpProvider() ? (
-              <OnboardingOtp hasCode={session.has_code} />
+              <OnboardingOtp hasCode={session.has_code} lastFour={session.last_four} />
             ) : (
-              <p>SMS verification is temporarily unavailable.</p>
+              <>
+                <h1>Complete your profile</h1>
+                <p>SMS verification is temporarily unavailable.</p>
+              </>
             )}
           </>
         ) : (
@@ -39,7 +40,7 @@ export default async function OnboardingPage() {
             </p>
           </>
         )}
-        <Link href="/help">Get help</Link>
+        {!session && <Link href="/help?context=account">Get help</Link>}
       </section>
     </div>
   );

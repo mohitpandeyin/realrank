@@ -16,7 +16,14 @@ export function PublicShell({
   profile = false,
   city = "Indore",
   cityHref = "#realrank-index",
-}: ShellProps & { home?: boolean; profile?: boolean; city?: string; cityHref?: string }) {
+  contentReport = false,
+}: ShellProps & {
+  home?: boolean;
+  profile?: boolean;
+  city?: string;
+  cityHref?: string;
+  contentReport?: boolean;
+}) {
   return (
     <div className={profile ? styles.rrProfileShell : styles.rrAppShell}>
       <header className={home ? styles.rrHomeHeader : styles.rrStickyHeader}>
@@ -24,10 +31,16 @@ export function PublicShell({
           <BrandLogo />
           <div className={styles.rrHeaderActions}>
             {home ? <Link href="#realrank-index">Categories</Link> : null}
-            {!profile && <Link href="/how-it-works">How it works</Link>}
+            {!profile && (
+              <Link className={styles.rrHowLink} href="/how-it-works">
+                How it works
+              </Link>
+            )}
             {home ? (
               <>
-                <Link href="/access">Login</Link>
+                <Link className={styles.rrLoginLink} href="/access">
+                  Login
+                </Link>
                 <Link
                   className={styles.rrCityLink}
                   href={cityHref}
@@ -39,7 +52,16 @@ export function PublicShell({
                 </Link>
               </>
             ) : (
-              <HelpMenu listingReport={profile} />
+              <>
+                {profile && (
+                  <Link className={styles.rrBrowseLink} href="/">
+                    Browse index
+                  </Link>
+                )}
+                <HelpMenu
+                  reportType={contentReport ? "content" : profile ? "listing" : undefined}
+                />
+              </>
             )}
           </div>
         </nav>
@@ -52,6 +74,8 @@ export function PublicShell({
             <Link href="/ranking-policy">Ranking Policy</Link>
             <Link href="/terms">Terms</Link>
             <Link href="/privacy">Privacy</Link>
+            <Link href="/refund-policy">Refund Policy</Link>
+            <Link href="/help">Support</Link>
           </nav>
         </div>
       </footer>
@@ -69,6 +93,18 @@ export function TransactionShell({ children }: ShellProps) {
         </nav>
       </header>
       <main className={styles.rrFocusedMain}>{children}</main>
+      <footer className={styles.rrFooter}>
+        <div className={styles.rrFooterInner}>
+          <span>© 2026 Realrank</span>
+          <nav aria-label="Legal">
+            <Link href="/ranking-policy">Ranking Policy</Link>
+            <Link href="/refund-policy">Refund Policy</Link>
+            <Link href="/terms">Terms</Link>
+            <Link href="/privacy">Privacy</Link>
+            <Link href="/help">Support</Link>
+          </nav>
+        </div>
+      </footer>
     </div>
   );
 }

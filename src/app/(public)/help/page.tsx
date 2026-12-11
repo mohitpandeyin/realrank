@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 
 import { OwnerShell, PublicShell } from "@/components/navigation/Shells";
 import { ownerCookie, readOwnerSession } from "@/server/auth/paid-onboarding";
@@ -34,6 +35,9 @@ export default async function HelpPage({ searchParams }: PageProps<"/help">) {
     <Shell>
       <div className={styles.page}>
         <header>
+          <Link href={owner ? "/manage" : "/"} className={styles.back}>
+            <ArrowLeft size={16} aria-hidden="true" /> {owner ? "Back to Profile" : "Back to index"}
+          </Link>
           <h1>Help &amp; Support</h1>
           <p>Find an answer or tell us what went wrong.</p>
           <nav className={styles.jump} aria-label="Help and support sections">
@@ -44,6 +48,7 @@ export default async function HelpPage({ searchParams }: PageProps<"/help">) {
 
         <section className={styles.section} id="rr-help-topics">
           <h2>Get help</h2>
+          <p>Choose the topic closest to what you need.</p>
           <div className={styles.topics}>
             <details open={source === "payment" && intent !== "report"}>
               <summary>Payment is pending or unconfirmed</summary>
@@ -61,10 +66,15 @@ export default async function HelpPage({ searchParams }: PageProps<"/help">) {
               <Link href="/ranking-policy">Read the Ranking Policy</Link>
             </details>
             <details>
-              <summary>Manage your profile, cities or categories</summary>
+              <summary>Manage a listing or public profile</summary>
+              <p>Open My Profile to edit your description, social links or portfolio.</p>
+              <Link href="/manage">Open My Profile</Link>
+            </details>
+            <details>
+              <summary>Change cities or categories</summary>
               <p>
-                Open My Profile to edit your categories, update your cities or manage your
-                portfolio.
+                Choose up to three categories under Edit profile. Manage cities from the Cities
+                section.
               </p>
               <Link href="/manage">Open My Profile</Link>
             </details>

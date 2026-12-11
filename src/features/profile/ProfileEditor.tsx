@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
+import { X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Textarea } from "@/components/ui/Field";
 import { saveProfile } from "./actions";
@@ -82,7 +83,17 @@ function EditForm({
 
   return (
     <form action={action} className={styles.rrEditForm} aria-busy={pending}>
-      <h2 id="rr-edit-profile-title">Edit profile</h2>
+      <div className={styles.rrDialogHead}>
+        <h2 id="rr-edit-profile-title">Edit profile</h2>
+        <button
+          type="button"
+          aria-label="Close edit profile"
+          className={styles.rrClose}
+          onClick={dismiss}
+        >
+          <X size={20} aria-hidden="true" />
+        </button>
+      </div>
       <input type="hidden" name="id" value={profile.id} />
       <Field id="rr-edit-name" label="Business name">
         <Input
@@ -111,26 +122,28 @@ function EditForm({
         <p id="rr-category-count" aria-live="polite">
           Choose 1–3 · {selected.length} of 3 selected
         </p>
-        {options.map(({ id, name: label }) => {
-          const checked = selected.includes(id);
-          return (
-            <label key={id}>
-              <input
-                type="checkbox"
-                name="categories"
-                value={id}
-                checked={checked}
-                disabled={!checked && selected.length >= 3}
-                onChange={() =>
-                  setSelected((current) =>
-                    checked ? current.filter((value) => value !== id) : [...current, id],
-                  )
-                }
-              />
-              {label}
-            </label>
-          );
-        })}
+        <div className={styles.rrChoiceGrid}>
+          {options.map(({ id, name: label }) => {
+            const checked = selected.includes(id);
+            return (
+              <label key={id}>
+                <input
+                  type="checkbox"
+                  name="categories"
+                  value={id}
+                  checked={checked}
+                  disabled={!checked && selected.length >= 3}
+                  onChange={() =>
+                    setSelected((current) =>
+                      checked ? current.filter((value) => value !== id) : [...current, id],
+                    )
+                  }
+                />
+                {label}
+              </label>
+            );
+          })}
+        </div>
       </fieldset>
       {result.error && (
         <p role="alert" className={styles.rrError}>

@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
+import { ChevronRight, Plus } from "lucide-react";
 import { useRazorpayCheckout } from "@/features/payments/useRazorpayCheckout";
 import { formatRankAmount } from "@/features/listing-entry/amount";
 import { Button } from "@/components/ui/Button";
@@ -18,6 +19,7 @@ export function OwnerCities({
   choices: Awaited<ReturnType<typeof ownerCityChoices>>;
 }) {
   const [state, submit, pending] = useActionState(addCityAction.bind(null, entityId), {});
+  const panel = useRef<HTMLDetailsElement>(null);
   const [city, setCity] = useState("");
   const [selected, setSelected] = useState("");
   const checkoutError = useRazorpayCheckout(state.checkout, "Realrank city slot");
@@ -31,16 +33,52 @@ export function OwnerCities({
 
   return (
     <section className={styles.section} aria-labelledby="rr-owner-cities-title">
-      <h2 id="rr-owner-cities-title">Cities</h2>
-      <p>{choices.used} of 3 included cities used</p>
+      <div className={styles.sectionHead}>
+        <h2 id="rr-owner-cities-title">Cities</h2>
+        <span className={styles.cityCount}>{choices.used} of 3 included</span>
+      </div>
+      <ul className={styles.cityRows} aria-label="Active cities">
+        {choices.listings.map((l) => (
+          <li key={l.id}>
+            {canManage ? (
+              <button
+                className={styles.cityRow}
+                type="button"
+                onClick={() => {
+                  setSelected(l.id);
+                  setCity("");
+                  if (panel.current) {
+                    panel.current.open = true;
+                    panel.current.scrollIntoView({ block: "nearest" });
+                  }
+                }}
+              >
+                <span>
+                  <strong>{l.name}</strong>
+                  <small>Active city{l.slot > 3 ? " · Paid slot" : ""}</small>
+                </span>
+                <ChevronRight size={18} aria-hidden="true" />
+              </button>
+            ) : (
+              <span>
+                <strong>{l.name}</strong>
+                <small>Active city{l.slot > 3 ? " · Paid slot" : ""}</small>
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
       {choices.vacantPaid > 0 && (
         <p>
           {choices.vacantPaid} paid {choices.vacantPaid === 1 ? "slot" : "slots"} available
         </p>
       )}
       {canManage && (
-        <details>
-          <summary>{canAdd ? "Add or change a city" : "Change a city"}</summary>
+        <details ref={panel}>
+          <summary className={styles.addCity}>
+            <Plus size={18} aria-hidden="true" />
+            {canAdd ? "Add or change a city" : "Change a city"}
+          </summary>
           <form action={submit} className={styles.cityForm}>
             <label htmlFor="rr-owner-city-slot">City slot</label>
             <select

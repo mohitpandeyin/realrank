@@ -20,23 +20,38 @@ export function SocialLinks({ links, entityId }: { links: SocialLink[]; entityId
   if (!links.length && !entityId) return null;
   return (
     <div className={styles.rrSocialLinks} aria-label="Social links">
-      {links.map((link) => (
-        <span className={styles.rrSocialLink} key={link.id}>
-          <a
-            href={link.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={socialNames[link.platform] + " " + link.label}
-          >
-            {link.label} ↗
-          </a>
-          {entityId && (
-            <button type="button" onClick={() => open(link)} aria-label={"Edit " + link.label}>
-              <Pencil size={14} aria-hidden="true" />
-            </button>
-          )}
-        </span>
-      ))}
+      {links.map((link) => {
+        const mark =
+          (
+            {
+              INSTAGRAM: "IG",
+              FACEBOOK: "FB",
+              YOUTUBE: "YT",
+              LINKEDIN: "in",
+              WEBSITE: "↗",
+            } as Record<string, string>
+          )[link.platform] ?? "↗";
+        return (
+          <span className={styles.rrSocialLink} key={link.id}>
+            <a
+              href={link.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`${mark} ${link.label}, ${socialNames[link.platform]}`}
+            >
+              <span aria-hidden="true" className={styles.rrSocialMark}>
+                {mark}
+              </span>{" "}
+              {link.label}
+            </a>
+            {entityId && (
+              <button type="button" onClick={() => open(link)} aria-label={"Edit " + link.label}>
+                <Pencil size={14} aria-hidden="true" />
+              </button>
+            )}
+          </span>
+        );
+      })}
       {entityId && links.length < 5 && (
         <Button type="button" onClick={() => open(null)}>
           <Plus size={14} aria-hidden="true" /> Add

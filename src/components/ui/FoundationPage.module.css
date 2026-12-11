@@ -49,3 +49,7 @@
   font-size: var(--rr-font-size-5);
   line-height: 1.25;
 }
+
+.rrFoundationInner a:not([data-variant]) {
+  color: var(--rr-color-action-strong);
+}

@@ -6,7 +6,7 @@
 
 **Current milestone:** Milestone 6 — Launch hardening
 
-**Current slice:** Milestone 5 accepted; launch safeguards, shared profile alignment, accessibility and restore rehearsal
+**Current slice:** Milestone 6 — cross-screen UI/UX parity audit, mobile validation and launch refinements
 
 ## Resume here
 
@@ -314,3 +314,11 @@
 - Closed the locked Help-header parity gap using one shared Radix dropdown with Realrank CSS Modules/tokens across public profile, owner and transaction shells. The home header remains unchanged. The menu routes to Get help, Report an issue and Ranking policy, preserves owner context and preselects listing reports from public profiles. Keyboard entry, arrow navigation, Escape restoration, route selection and open-menu accessibility were exercised in both Chromium viewport projects. The full 42-case run passed and the expanded 14-case accessibility suite passed (including both new open-menu checks).
 
 - The consolidated browser run passed all 44 scenarios (14 automated accessibility checks). Full release validation and the production dependency audit also passed with the shared Help menu. Vercel successfully deployed 0c9fd37. On staging, the public profile Report an issue reached the combined support form with Listing or profile selected; the authenticated owner Get help kept owner context and bottom navigation. No support ticket was submitted for this check.
+
+### Milestone 6 — UI/UX parity audit (12 December 2026)
+
+- Compared all approved wireframe families and mapped routes in [UI/UX parity audit](docs/ui-ux-audit.md). The archived original index is not a second design target. The comparison used local side-by-side screenshots at 375/1440 CSS pixels.
+- Refined discovery mobile Login, transaction and owner verification steps, payment status and order copy feedback, profile/category chips and sheet dialogs, inline Rank/city controls, real Account navigation and owner session revocation. Restored shared legal/support links and calm error/not-found states. Preserved checkout-bound verification and SMS-only baseline.
+- Project detail now reads existing approved project facts, configurations, amenities and registration data, shows a responsive image-led gallery, related items and share/report actions. No migration; private content still excluded by publication/moderation query gates. Insights now matches segmented date controls and a keyboard/pointer-explorable trend, with honest per-project reporting and empty/unavailable states.
+- Admin access is a centered card; the protected workspace uses consistent active navigation and readable list/detail sections, with existing role and audit checks unchanged. Support topics and issue form are aligned to the approved layout.
+- Disposable seeded production-build run passed all 96 public/transaction/owner route-state and width combinations at 320, 375, 768 and 1440 CSS pixels, plus 12 opened profile/project/account dialog checks. Actual authorized payment sessions were synthetic local fixtures; no real SMS or gateway payment was sent. Release validation passed with 23 unit tests and 18 database-suite tests. Further staging and authenticated checks are recorded in the next update.

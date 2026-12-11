@@ -1,0 +1,33 @@
+.state {
+  width: min(calc(100% - 2 * var(--rr-gutter)), 760px);
+  margin: var(--rr-space-7) auto;
+  min-height: 16rem;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--rr-space-3);
+  padding: var(--rr-space-5);
+  text-align: center;
+}
+.state h1,
+.state p {
+  margin: 0;
+}
+.state h1 {
+  font-size: clamp(1.6rem, 4vw, 2rem);
+  letter-spacing: -0.04em;
+}
+.state p {
+  color: var(--rr-color-muted);
+  line-height: 1.55;
+  max-width: 32rem;
+}
+.state > svg {
+  color: var(--rr-color-muted);
+}
+.actions {
+  display: flex;
+  gap: var(--rr-space-2);
+  justify-content: center;
+  flex-wrap: wrap;
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
+import { X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Textarea } from "@/components/ui/Field";
 import type { PortfolioItem } from "@/server/db/queries/portfolio";
@@ -91,7 +92,17 @@ function ProjectForm({
   const prefix = item?.id ?? "new-project";
   return (
     <form action={action} className={styles.form} aria-busy={pending}>
-      <h2>{item ? "Edit draft" : "Add project"}</h2>
+      <div className={styles.heading}>
+        <h2>{item ? "Edit draft" : "New portfolio item"}</h2>
+        <button
+          className={styles.closeDialog}
+          type="button"
+          aria-label="Close portfolio editor"
+          onClick={cancel}
+        >
+          <X size={19} aria-hidden="true" />
+        </button>
+      </div>
       <input type="hidden" name="entityId" value={entityId} />
       <input type="hidden" name="id" value={item?.id ?? ""} />
       <Field id={prefix + "-title"} label="Project title">

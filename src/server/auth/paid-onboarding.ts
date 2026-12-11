@@ -137,3 +137,9 @@ export async function readOwnerSession(token: string) {
   `);
   return result.rows[0] ?? null;
 }
+
+export async function revokeOwnerSession(token: string) {
+  await getDatabase().execute(
+    sql`DELETE FROM owner_sessions WHERE token_hash = ${tokenDigest(token)}`,
+  );
+}

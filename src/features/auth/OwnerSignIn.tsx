@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
@@ -8,58 +9,81 @@ import styles from "./OwnerSignIn.module.css";
 
 export function OwnerSignIn() {
   const [phone, setPhone] = useState("");
+  const [editing, setEditing] = useState(false);
   const [request, send, sending] = useActionState(sendSignInCode, {});
   const [error, verify, verifying] = useActionState(completeSignIn, "");
-  const showCode = request.phone === phone;
+  const showCode = !editing && request.phone === phone;
   const pending = sending || verifying;
 
-  return (
+  return showCode ? (
     <>
-      <form action={send} className={styles.rrForm}>
-        <Field
-          id="rr-owner-mobile"
-          label="Mobile number"
-          help="Use the number you previously verified."
+      <h1>Enter verification code</h1>
+      <p>
+        We’ll send a code by SMS to <strong>+91 ••••••{phone.slice(-4)}</strong>.{" "}
+        <button
+          type="button"
+          className={styles.rrTextAction}
+          disabled={pending}
+          onClick={() => setEditing(true)}
         >
+          Change
+        </button>
+      </p>
+      <form action={verify} className={styles.rrForm}>
+        <Field id="rr-owner-code" label="Verification code" error={error || undefined}>
+          <Input
+            id="rr-owner-code"
+            name="code"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            pattern="[0-9]{4}|[0-9]{6}"
+            maxLength={6}
+            required
+            placeholder="000000"
+            aria-invalid={!!error}
+            aria-describedby={error ? "rr-owner-code-error" : undefined}
+          />
+        </Field>
+        <Button type="submit" variant="primary" disabled={pending}>
+          {verifying ? "Verifying…" : "Verify and continue"}
+        </Button>
+      </form>
+      <form action={send} className={styles.rrRecovery}>
+        <input type="hidden" name="phone" value={phone} />
+        <button className={styles.rrTextAction} disabled={pending}>
+          {sending ? "Sending…" : "Resend code"}
+        </button>
+        {request.message && <p role="status">{request.message}</p>}
+      </form>
+    </>
+  ) : (
+    <>
+      <h1>Manage your entity</h1>
+      <p>Sign in using the mobile number linked to your Realrank profile.</p>
+      <form action={send} className={styles.rrForm} onSubmit={() => setEditing(false)}>
+        <Field id="rr-owner-mobile" label="Mobile number">
           <Input
             id="rr-owner-mobile"
             name="phone"
             type="tel"
             inputMode="numeric"
             autoComplete="tel-national"
-            aria-describedby="rr-owner-mobile-help"
+            placeholder="10-digit mobile number"
             pattern="[6-9][0-9]{9}"
             maxLength={10}
             value={phone}
-            onChange={(event) => setPhone(event.target.value)}
+            onChange={(event) => setPhone(event.target.value.replace(/\D/g, "").slice(0, 10))}
             required
           />
         </Field>
-        <Button type="submit" variant={showCode ? "outline" : "primary"} disabled={pending}>
-          {sending ? "Sending…" : showCode ? "Resend code" : "Send code by SMS"}
+        <Button type="submit" variant="primary" disabled={pending}>
+          {sending ? "Sending…" : "Send code by SMS"}
         </Button>
-        {request.message && (showCode || !request.phone) && <p role="status">{request.message}</p>}
+        {!request.phone && request.message && <p role="status">{request.message}</p>}
       </form>
-      {showCode && (
-        <form action={verify} className={styles.rrForm}>
-          <Field id="rr-owner-code" label="Verification code" error={error || undefined}>
-            <Input
-              id="rr-owner-code"
-              name="code"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              pattern="[0-9]{4}|[0-9]{6}"
-              maxLength={6}
-              required
-              aria-invalid={!!error}
-              aria-describedby={error ? "rr-owner-code-error" : undefined}
-            />
-          </Field>
-          <Button type="submit" variant="primary" disabled={pending}>
-            {verifying ? "Verifying…" : "Verify and continue"}
-          </Button>
-        </form>
-      )}
+      <p className={styles.rrNewOwner}>
+        New to Realrank? <Link href="/">List your entity</Link>
+      </p>
     </>
   );
 }

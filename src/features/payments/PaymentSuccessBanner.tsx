@@ -12,7 +12,10 @@ export function PaymentSuccessBanner({
         <CircleCheck aria-hidden="true" size={20} />
       </span>
       <div>
-        <strong>Payment successful — {payment.public_name}</strong>
+        <strong>
+          Payment successful — {payment.public_name}
+          {payment.position !== null && " is live"}
+        </strong>
         <div>
           {payment.city_name}
           {payment.position !== null && ` · Current position #${payment.position}`}

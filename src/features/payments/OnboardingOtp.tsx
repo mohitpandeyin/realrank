@@ -1,17 +1,31 @@
 "use client";
 
 import { useActionState } from "react";
+import { Button } from "@/components/ui/Button";
 
 import { requestOnboardingCode, verifyOnboardingCode } from "./otp-actions";
 import styles from "./Payment.module.css";
 
-export function OnboardingOtp({ hasCode }: { hasCode: boolean }) {
+export function OnboardingOtp({ hasCode, lastFour }: { hasCode: boolean; lastFour: string }) {
   const [sendStatus, sendAction, sending] = useActionState(requestOnboardingCode, "");
   const [error, verifyAction, verifying] = useActionState(verifyOnboardingCode, "");
   const showCode = hasCode || sendStatus === "Code sent by SMS.";
 
   return (
     <>
+      <h1>{showCode ? "Verify your number" : "Complete your profile"}</h1>
+      <p>
+        {showCode
+          ? "Enter the code sent by SMS to"
+          : "Verify your mobile number to manage the listing, portfolio and ranking."}{" "}
+        {showCode && <strong>+91 ••••••{lastFour}</strong>}
+      </p>
+      {!showCode && (
+        <div className={styles.rrMaskedNumber}>
+          <span>Mobile number</span>
+          <strong>+91 ••••••{lastFour}</strong>
+        </div>
+      )}
       {showCode && (
         <form action={verifyAction} className={styles.rrOtpForm}>
           <label htmlFor="rr-otp-code">Verification code</label>
@@ -22,18 +36,31 @@ export function OnboardingOtp({ hasCode }: { hasCode: boolean }) {
             autoComplete="one-time-code"
             pattern="[0-9]{4}|[0-9]{6}"
             maxLength={6}
+            placeholder="000000"
+            aria-invalid={!!error}
+            aria-describedby={error ? "rr-otp-error" : undefined}
             required
           />
-          <button className={styles.rrPrimary} disabled={sending || verifying}>
+          <Button variant="primary" disabled={sending || verifying}>
             {verifying ? "Verifying…" : "Verify and continue"}
-          </button>
-          {error && <p role="alert">{error}</p>}
+          </Button>
+          {error && (
+            <p role="alert" id="rr-otp-error">
+              {error}
+            </p>
+          )}
         </form>
       )}
-      <form action={sendAction}>
-        <button className={showCode ? undefined : styles.rrPrimary} disabled={sending || verifying}>
-          {sending ? "Sending…" : showCode ? "Resend code" : "Send code by SMS"}
-        </button>
+      <form action={sendAction} className={showCode ? styles.rrRecovery : styles.rrOtpForm}>
+        {showCode ? (
+          <button className={styles.rrTextAction} disabled={sending || verifying}>
+            {sending ? "Sending…" : "Resend code"}
+          </button>
+        ) : (
+          <Button variant="primary" disabled={sending || verifying}>
+            {sending ? "Sending…" : "Send code by SMS"}
+          </Button>
+        )}
         {sendStatus && <p role="status">{sendStatus}</p>}
       </form>
     </>

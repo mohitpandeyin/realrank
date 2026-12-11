@@ -99,3 +99,110 @@
 .amountControls button {
   padding-inline: var(--rr-space-3);
 }
+
+.sectionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--rr-space-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--rr-space-3);
+}
+.sectionHead .total {
+  margin: 0;
+  text-align: right;
+  gap: var(--rr-space-1);
+  font-size: var(--rr-font-size-3);
+}
+.sectionHead .total strong {
+  font-size: clamp(1.3rem, 4vw, 2rem);
+}
+.section ul {
+  max-width: none;
+}
+.section li > a {
+  text-decoration: none;
+  font-weight: 600;
+}
+.section .cityForm {
+  max-width: none;
+  margin-top: var(--rr-space-3);
+}
+.cityForm > :is(label, select) {
+  max-width: 22rem;
+}
+.topUpRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--rr-space-3);
+  flex-wrap: wrap;
+  margin-top: var(--rr-space-2);
+}
+.amountControls {
+  margin: 0;
+  justify-content: center;
+  min-width: 0;
+  max-width: 100%;
+  flex: 0 1 21rem;
+}
+.amountControls button {
+  flex: none;
+  min-width: 44px;
+  border-radius: 50%;
+  padding-inline: 0;
+}
+.amountControls input {
+  flex: 1 1 auto;
+  border: 0;
+  font: inherit;
+  font-weight: 650;
+  font-size: 1.2rem;
+}
+.cityCount {
+  color: var(--rr-color-muted);
+  font-size: var(--rr-font-size-3);
+  background: var(--rr-color-quiet);
+  border-radius: var(--rr-radius-pill);
+  padding: var(--rr-space-2) var(--rr-space-3);
+}
+.cityRows li > span,
+.cityRow > span {
+  display: grid;
+  gap: var(--rr-space-1);
+  text-align: left;
+}
+.cityRows small {
+  color: var(--rr-color-muted);
+}
+.cityRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  min-height: 62px;
+  gap: var(--rr-space-3);
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+.addCity {
+  display: flex;
+  align-items: center;
+  gap: var(--rr-space-2);
+  color: var(--rr-color-action-strong);
+}
+@media (max-width: 680px) {
+  .topUpRow > button {
+    width: 100%;
+  }
+  .amountControls {
+    flex-basis: 100%;
+  }
+  .sectionHead .total strong {
+    font-size: 1.3rem;
+  }
+}

@@ -4,7 +4,39 @@
   margin-top: var(--rr-space-5);
 }
 
-.rrForm p {
+.rrForm p,
+.rrRecovery p {
   margin: 0;
   color: var(--rr-color-muted);
+}
+
+.rrForm input[autocomplete="one-time-code"] {
+  text-align: center;
+  letter-spacing: 0.28em;
+  font-size: 1.5rem;
+  font-weight: 650;
+}
+
+.rrRecovery {
+  display: grid;
+  justify-items: center;
+  gap: var(--rr-space-2);
+  margin-top: var(--rr-space-2);
+  text-align: center;
+}
+
+.rrTextAction {
+  color: var(--rr-color-action-strong);
+  border: 0;
+  background: transparent;
+  padding: 0;
+  min-height: var(--rr-control-min);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.rrNewOwner {
+  text-align: center;
+  font-size: var(--rr-font-size-3);
 }

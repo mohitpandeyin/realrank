@@ -223,3 +223,104 @@
   font-size: var(--rr-font-size-2);
   padding-inline: var(--rr-space-3);
 }
+
+.rrIndexStrip {
+  gap: var(--rr-space-2) var(--rr-space-4);
+  border-block: 1px solid var(--rr-color-line);
+  padding-block: var(--rr-space-2);
+  margin-block: var(--rr-space-5) 0;
+}
+.rrIndexStrip > :is(a, span) {
+  min-height: 44px;
+  align-items: center;
+  white-space: nowrap;
+}
+.rrIndexStrip .rrIndexInfo {
+  min-width: 32px;
+  min-height: 44px;
+}
+.rrIdentityCopy {
+  min-width: 0;
+}
+.rrSocialLink a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rr-space-1);
+  border: 1px solid var(--rr-color-line);
+  border-radius: var(--rr-radius-pill);
+  padding: var(--rr-space-1) var(--rr-space-2);
+  text-decoration: none;
+  min-height: 32px;
+}
+.rrSocialMark {
+  font-weight: 700;
+  font-size: var(--rr-font-size-2);
+}
+.rrSocialLink button {
+  border-radius: 50%;
+}
+.rrDialogHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--rr-space-3);
+}
+.rrClose {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--rr-color-line);
+  border-radius: 50%;
+  color: var(--rr-color-muted);
+  background: transparent;
+  cursor: pointer;
+}
+.rrChoiceGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--rr-space-2);
+}
+.rrChoices .rrChoiceGrid label {
+  position: relative;
+  display: inline-flex;
+  min-height: 40px;
+  border: 1px solid var(--rr-color-line);
+  border-radius: var(--rr-radius-pill);
+  padding-inline: var(--rr-space-3);
+  font-size: var(--rr-font-size-3);
+  cursor: pointer;
+}
+.rrChoices .rrChoiceGrid label:has(:checked) {
+  border-color: var(--rr-color-action-strong);
+  background: var(--rr-color-action-tint);
+  color: var(--rr-color-action-strong);
+  font-weight: 650;
+}
+.rrChoices .rrChoiceGrid label:has(:disabled) {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+.rrChoices .rrChoiceGrid input {
+  margin: 0;
+}
+@media (max-width: 680px) {
+  .rrIndexStrip {
+    margin-top: var(--rr-space-4);
+    column-gap: var(--rr-space-3);
+  }
+  .rrIndexStrip > :is(a, span) {
+    gap: var(--rr-space-1);
+    font-size: var(--rr-font-size-3);
+  }
+  .rrIndexStrip small {
+    font-size: var(--rr-font-size-2);
+  }
+  .rrDialog {
+    margin: auto auto 0;
+    width: 100%;
+    max-width: none;
+    border-radius: var(--rr-radius-3) var(--rr-radius-3) 0 0;
+    padding-bottom: calc(var(--rr-space-4) + env(safe-area-inset-bottom));
+  }
+}

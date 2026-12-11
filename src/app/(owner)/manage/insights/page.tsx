@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
+import { ChartNoAxesColumn } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
 
 import { InsightsFilters } from "@/features/insights/Filters";
@@ -66,10 +67,10 @@ export default async function InsightsPage({ searchParams }: PageProps<"/manage/
     <section className={styles.page}>
       <header>
         <h1>Insights</h1>
-        <p>Monitor views and contact clicks for {profile.name}.</p>
+        <p>Monitor growth across your profile and projects.</p>
       </header>
       {profiles.length > 1 && (
-        <nav className={styles.metrics} aria-label="Your listings">
+        <nav className={styles.listings} aria-label="Your listings">
           {profiles.map(({ slug, name }) => (
             <Link
               key={slug}
@@ -95,12 +96,18 @@ export default async function InsightsPage({ searchParams }: PageProps<"/manage/
         <p role="alert">Choose valid dates ending today or earlier, within a 92-day range.</p>
       )}
       {!data ? (
-        <p role="status">Insights are temporarily unavailable. Try again later.</p>
+        <div className={styles.empty} role="status">
+          <ChartNoAxesColumn size={28} aria-hidden="true" />
+          <h2>Insights are temporarily unavailable</h2>
+          <p>Try again later.</p>
+          <Link href={metricUrl(metric)}>Try insights again</Link>
+        </div>
       ) : Object.values(data.totals).every((total) => total === 0) ? (
-        <p>
-          No activity yet for this date range. Views and contact clicks will appear here as people
-          visit.
-        </p>
+        <div className={styles.empty}>
+          <ChartNoAxesColumn size={28} aria-hidden="true" />
+          <h2>No insights yet</h2>
+          <p>Views and contact clicks will appear here as people visit.</p>
+        </div>
       ) : (
         <div className={styles.section}>
           <nav className={styles.metrics} aria-label="Metrics">
@@ -115,13 +122,19 @@ export default async function InsightsPage({ searchParams }: PageProps<"/manage/
               </Link>
             ))}
           </nav>
-          {project && data.totals.portfolio_item_viewed > 0 && (
-            <p>
+          {project && (
+            <div className={styles.rate}>
               Contact rate{" "}
-              {percentage.format(data.totals.contact_clicked / data.totals.portfolio_item_viewed)}
-            </p>
+              <strong>
+                {data.totals.portfolio_item_viewed > 0
+                  ? percentage.format(
+                      data.totals.contact_clicked / data.totals.portfolio_item_viewed,
+                    )
+                  : "—"}
+              </strong>
+            </div>
           )}
-          {data.points.size > 1 ? (
+          {insightDates(range.from, range.to).length > 1 ? (
             <Trend
               label={insightMetrics[metric]}
               dates={insightDates(range.from, range.to)}
@@ -130,6 +143,23 @@ export default async function InsightsPage({ searchParams }: PageProps<"/manage/
           ) : (
             <p>Daily trends appear after activity on more than one day.</p>
           )}
+        </div>
+      )}
+      {projects.length > 0 && (
+        <div className={styles.section}>
+          <h2>Project insights</h2>
+          <p>Choose a project to view its individual performance.</p>
+          <ul className={styles.projectList}>
+            {projects.map((p) => (
+              <li key={p.slug}>
+                <Link
+                  href={`/manage/insights?${new URLSearchParams({ listing: profile.slug, project: p.slug, range: range.range, ...(range.range === "custom" ? { from: range.from, to: range.to } : {}) })}`}
+                >
+                  {p.title} <span aria-hidden="true">›</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
     </section>

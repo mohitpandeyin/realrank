@@ -145,9 +145,7 @@ test("transaction shell keeps help accessible", async ({ page }) => {
   await menu.getByRole("menuitem", { name: "Report an issue" }).press("Escape");
   await expect(menu).toHaveCount(0);
   await expect(help).toBeFocused();
-  await expect(
-    page.getByRole("heading", { level: 1, name: "Manage your Realrank profile" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Manage your entity" })).toBeVisible();
 });
 
 test("Help menu routes to the combined support sections", async ({ page }) => {

@@ -41,11 +41,13 @@ export function TrackedContact({
   entityId,
   itemId,
   enabled,
+  label = "Contact",
 }: {
   href: string;
   entityId: string;
   itemId?: string;
   enabled: boolean;
+  label?: string;
 }) {
   return (
     <ButtonLink
@@ -53,7 +55,7 @@ export function TrackedContact({
       href={href}
       onClick={enabled ? () => capture("contact_clicked", entityId, itemId) : undefined}
     >
-      Contact
+      {label}
     </ButtonLink>
   );
 }

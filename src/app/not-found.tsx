@@ -1,13 +1,14 @@
-import Link from "next/link";
-
-import { FoundationPage } from "@/components/ui/FoundationPage";
+import { CircleAlert } from "lucide-react";
+import { ButtonLink } from "@/components/ui/Button";
+import styles from "@/components/ui/SystemState.module.css";
 
 export default function NotFound() {
   return (
-    <FoundationPage title="Page not found" description="This Realrank route is not available.">
-      <p>
-        <Link href="/">Return to Realrank</Link>
-      </p>
-    </FoundationPage>
+    <main className={styles.state}>
+      <CircleAlert size={32} aria-hidden="true" />
+      <h1>This page is no longer available</h1>
+      <p>It may have moved or the listing may no longer be public.</p>
+      <ButtonLink href="/">Return to Realrank</ButtonLink>
+    </main>
   );
 }

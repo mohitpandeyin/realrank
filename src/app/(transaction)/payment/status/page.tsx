@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
+import { CircleCheck, CircleX, Clock3, Info } from "lucide-react";
+import { Button, ButtonLink } from "@/components/ui/Button";
 
 import { continueToOnboarding } from "@/features/payments/actions";
 import { StatusControls } from "@/features/payments/StatusControls";
@@ -42,8 +44,8 @@ export default async function PaymentStatusPage({ searchParams }: PageProps<"/pa
     : reversed
       ? "Payment updated"
       : closed
-        ? "Payment not completed"
-        : "Checking your payment";
+        ? "Payment couldn’t be completed"
+        : "Confirming your payment";
   const topUp = status.intent === "RANK_TOP_UP";
   const citySlot = status.intent === "CITY_SLOT_PURCHASE";
   const message = captured
@@ -59,7 +61,21 @@ export default async function PaymentStatusPage({ searchParams }: PageProps<"/pa
         : "We’re waiting for Razorpay to confirm the payment. If you paid, please don’t pay again.";
 
   return (
-    <section className={styles.rrPayment}>
+    <section className={`${styles.rrPayment} ${styles.rrStatusCard}`}>
+      <span
+        className={styles.rrStatusIcon}
+        data-state={captured ? "success" : closed ? "failed" : "pending"}
+      >
+        {captured ? (
+          <CircleCheck size={28} aria-hidden="true" />
+        ) : closed ? (
+          <CircleX size={28} aria-hidden="true" />
+        ) : reversed ? (
+          <Info size={28} aria-hidden="true" />
+        ) : (
+          <Clock3 size={28} aria-hidden="true" />
+        )}
+      </span>
       <div aria-live="polite" aria-atomic="true">
         <h1>{heading}</h1>
         <p>{message}</p>
@@ -80,10 +96,16 @@ export default async function PaymentStatusPage({ searchParams }: PageProps<"/pa
       )}
       {captured && !topUp && !citySlot && isCheckoutId(checkout) && (
         <form action={continueToOnboarding.bind(null, checkout)}>
-          <button className={styles.rrPrimary}>Complete your profile</button>
+          <Button variant="primary">Complete your profile</Button>
         </form>
       )}
-      <Link href={`/help?context=payment&checkout=${checkout}#rr-report-issue`}>Get help</Link>
+      {closed && <ButtonLink href="/">Return to index</ButtonLink>}
+      <Link
+        className={styles.rrSupportLink}
+        href={`/help?context=payment&checkout=${checkout}#rr-report-issue`}
+      >
+        Get payment help
+      </Link>
     </section>
   );
 }

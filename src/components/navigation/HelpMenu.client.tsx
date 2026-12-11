@@ -9,12 +9,12 @@ import styles from "./Shells.module.css";
 type HelpMenuProps = {
   context?: "public" | "owner";
   iconOnly?: boolean;
-  listingReport?: boolean;
+  reportType?: "listing" | "content";
 };
 
-export function HelpMenu({ context = "public", iconOnly, listingReport }: HelpMenuProps) {
+export function HelpMenu({ context = "public", iconOnly, reportType }: HelpMenuProps) {
   const help = context === "owner" ? "/help?context=owner" : "/help";
-  const report = `/help?context=${context}&intent=report${listingReport ? "&type=listing" : ""}#rr-report-issue`;
+  const report = `/help?context=${context}&intent=report${reportType ? "&type=" + reportType : ""}#rr-report-issue`;
 
   return (
     <DropdownMenu.Root modal={false}>

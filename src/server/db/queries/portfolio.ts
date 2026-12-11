@@ -11,7 +11,7 @@ const published = sql`
 
 const fields = (ownerView = false) => sql`
   SELECT pi.id, pi.public_slug AS slug, pi.title, pi.description, pi.locality,
-    pi.price_amount_paise AS price, pi.price_context AS price_context,
+    pi.price_amount_paise AS price, pi.price_context AS price_context, pi.last_updated_at::text AS updated,
     pi.primary_category_id AS "categoryId", pi.property_type_id AS "typeId",
     (SELECT public_name FROM categories WHERE id = pi.primary_category_id) AS "categoryName",
     (SELECT public_name FROM property_types WHERE id = pi.property_type_id) AS "typeName",
@@ -48,6 +48,7 @@ export type PortfolioItem = {
   locality: string | null;
   price: string | null;
   price_context: string | null;
+  updated?: string;
   status: string;
   moderation: string;
   cities: string | null;
@@ -291,4 +292,54 @@ export async function submitPortfolioDraft(ownerId: string, itemId: string) {
     );
     return null;
   });
+}
+
+export async function publicProjectDetails(itemId: string) {
+  const db = getDatabase();
+  const gate = sql`p.id = ${itemId}::uuid AND p.publication_status = 'PUBLISHED' AND p.moderation_status = 'APPROVED'
+    AND e.publication_status = 'PUBLISHED' AND e.moderation_status = 'APPROVED'`;
+  const [details, configurations, amenities, registrations] = await Promise.all([
+    db.execute<{
+      developer: string | null;
+      status: string | null;
+      possession: string | null;
+      configuration: string | null;
+      address: string | null;
+      brochure: string | null;
+      confirmed: string | null;
+    }>(sql`
+      SELECT coalesce(d.developer_display_name, de.public_name) AS developer, s.public_name AS status,
+        d.possession_date::text AS possession, d.configuration_summary AS configuration,
+        d.public_address AS address, d.brochure_external_url AS brochure, d.facts_confirmed_at::text AS confirmed
+      FROM portfolio_project_details d JOIN portfolio_items p ON p.id = d.portfolio_item_id
+      JOIN entities e ON e.id = p.entity_id LEFT JOIN project_statuses s ON s.id = d.project_status_id
+      LEFT JOIN entities de ON de.id = d.developer_entity_id AND de.publication_status = 'PUBLISHED' AND de.moderation_status = 'APPROVED'
+      WHERE ${gate}`),
+    db.execute<{
+      label: string;
+      minimum: string | null;
+      maximum: string | null;
+      minPrice: string | null;
+      maxPrice: string | null;
+      unit: string | null;
+    }>(sql`
+      SELECT c.public_label AS label,c.minimum_area_sqm AS minimum,c.maximum_area_sqm AS maximum,
+        c.minimum_price_paise AS "minPrice", c.maximum_price_paise AS "maxPrice", c.preferred_area_unit AS unit
+      FROM portfolio_project_configurations c JOIN portfolio_items p ON p.id = c.portfolio_item_id JOIN entities e ON e.id=p.entity_id
+      WHERE ${gate} ORDER BY c.display_order`),
+    db.execute<{ name: string }>(sql`
+      SELECT a.public_name AS name FROM portfolio_project_amenities pa JOIN amenities a ON a.id=pa.amenity_id
+      JOIN portfolio_items p ON p.id=pa.portfolio_item_id JOIN entities e ON e.id=p.entity_id
+      WHERE ${gate} AND a.is_active ORDER BY a.display_order`),
+    db.execute<{ authority: string; number: string; phase: string | null; url: string | null }>(sql`
+      SELECT r.authority_code AS authority,r.registration_number AS number,r.phase_label AS phase,r.public_source_url AS url
+      FROM portfolio_project_registrations r JOIN portfolio_items p ON p.id=r.portfolio_item_id JOIN entities e ON e.id=p.entity_id
+      WHERE ${gate} ORDER BY r.authority_code,r.registration_number`),
+  ]);
+  return {
+    details: details.rows[0],
+    configurations: configurations.rows,
+    amenities: amenities.rows,
+    registrations: registrations.rows,
+  };
 }

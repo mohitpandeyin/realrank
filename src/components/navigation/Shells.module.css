@@ -129,6 +129,7 @@
 }
 
 .rrAdminMain {
+  min-height: calc(100dvh - 74px);
   background: var(--rr-color-quiet);
 }
 
@@ -165,7 +166,7 @@
   margin-inline: auto;
 }
 
-.rrOwnerNavigation a {
+.rrOwnerNavigation :is(a, button) {
   display: flex;
   min-height: 54px;
   flex-direction: column;
@@ -178,7 +179,7 @@
   text-decoration: none;
 }
 
-.rrOwnerNavigation a:hover {
+.rrOwnerNavigation :is(a, button):hover {
   color: var(--rr-color-text);
   background: var(--rr-color-action-tint);
 }
@@ -205,7 +206,9 @@
     min-height: 66px;
   }
 
-  .rrHomeHeader .rrHeaderActions > a:not(.rrCityLink),
+  .rrHomeHeader .rrHeaderActions > a:not(.rrCityLink):not(.rrLoginLink),
+  .rrBrowseLink,
+  .rrHowLink,
   .rrHelpLink span {
     display: none;
   }
@@ -229,5 +232,83 @@
     padding-block: var(--rr-space-5);
     align-items: flex-start;
     flex-direction: column;
+  }
+}
+
+.rrOwnerNavigation button {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: var(--rr-font-size-1);
+  cursor: pointer;
+}
+.rrAccountDialog {
+  width: min(calc(100% - 2 * var(--rr-gutter-mobile)), 32rem);
+  padding: var(--rr-space-5);
+  border: 1px solid var(--rr-color-line);
+  border-radius: var(--rr-radius-3);
+  color: var(--rr-color-text);
+  background: var(--rr-color-surface);
+}
+.rrAccountDialog::backdrop {
+  background: rgb(32 32 30 / 45%);
+}
+.rrAccountHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--rr-space-2);
+}
+.rrAccountHeading h2 {
+  margin: 0;
+}
+.rrAccountDialog p {
+  color: var(--rr-color-muted);
+  line-height: 1.5;
+}
+.rrAccountDialog > a {
+  display: block;
+  min-height: var(--rr-control-min);
+  align-content: center;
+  color: var(--rr-color-text);
+}
+.rrAccountDialog form {
+  margin-top: var(--rr-space-3);
+}
+.rrDialogClose {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--rr-color-line);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  color: var(--rr-color-muted);
+}
+@media (max-width: 680px) {
+  .rrHeaderInner {
+    gap: var(--rr-space-2);
+  }
+  .rrHeaderActions {
+    gap: var(--rr-space-2);
+  }
+  .rrLoginLink {
+    font-size: var(--rr-font-size-3);
+    min-height: 44px;
+    align-content: center;
+  }
+  .rrAccountDialog {
+    margin: auto auto 0;
+    width: 100%;
+    max-width: none;
+    border-radius: var(--rr-radius-3) var(--rr-radius-3) 0 0;
+    padding-bottom: calc(var(--rr-space-5) + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 680px) {
+  .rrAdminMain {
+    min-height: calc(100dvh - 66px);
   }
 }

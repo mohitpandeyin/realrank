@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 
 for (const path of ["/", "/how-it-works", "/ranking-policy", "/help", "/access", "/admin/access"]) {
   test(`launch accessibility check for ${path}`, async ({ page }) => {
-    await page.goto(path);
+    await page.goto(path, { waitUntil: "networkidle" });
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     const results = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
@@ -18,7 +18,7 @@ for (const path of ["/", "/how-it-works", "/ranking-policy", "/help", "/access",
 }
 
 test("open Help menu meets automated accessibility checks", async ({ page }) => {
-  await page.goto("/how-it-works");
+  await page.goto("/how-it-works", { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Help" }).click();
   await expect(page.getByRole("menu")).toBeVisible();
   const results = await new AxeBuilder({ page })
