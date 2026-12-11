@@ -5,9 +5,11 @@ import styles from "./Profile.module.css";
 export function ProfileView({
   profile,
   actions,
+  social,
 }: {
   profile: { name: string; description: string | null; categories: string[]; verified: boolean };
   actions: ReactNode;
+  social?: ReactNode;
 }) {
   const initials = profile.name
     .split(/\s+/)
@@ -42,6 +44,7 @@ export function ProfileView({
             ))}
           </ul>
         )}
+        {social}
         <div className={styles.rrActions}>{actions}</div>
       </div>
     </section>

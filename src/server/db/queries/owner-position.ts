@@ -35,3 +35,19 @@ export async function getOwnerPosition(ownerId: string, entityId: string) {
       }),
   };
 }
+
+export async function getPublicPosition(entityId: string) {
+  const rows = (
+    await getDatabase().execute<{
+      total: string;
+      city: string;
+      slug: string;
+      position: string;
+    }>(sql`
+ SELECT e.shared_total_ranking_credit_paise::text AS total,c.canonical_name AS city,c.slug,r.position::text
+ FROM public_city_rankings r JOIN entities e ON e.id=r.entity_id JOIN cities c ON c.id=r.city_id
+ WHERE e.id=${entityId}::uuid AND c.realrank_status='LIVE' ORDER BY c.canonical_name,c.slug
+ `)
+  ).rows;
+  return { total: rows[0]?.total ?? "0", cities: rows };
+}

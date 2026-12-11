@@ -21,7 +21,7 @@
     "security:client-bundle": "./scripts/verify_client_bundle.sh",
     "db:verify": "./scripts/verify_database.sh",
     "db:verify:upgrade": "RR_DB_VERIFY_MODE=upgrade ./scripts/verify_database.sh",
-    "validate": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm db:verify && pnpm db:verify:upgrade && pnpm build && pnpm security:client-bundle"
+    "validate": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && RR_TEST_PAYMENT_DB=1 pnpm db:verify && pnpm db:verify:upgrade && pnpm build && pnpm security:client-bundle"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1187.0",

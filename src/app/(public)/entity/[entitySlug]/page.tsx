@@ -7,6 +7,10 @@ import { PublicShell } from "@/components/navigation/Shells";
 import { TrackView, TrackedContact } from "@/features/insights/TrackInsight";
 import { captureEnabled } from "@/server/analytics/posthog";
 import { PortfolioGrid } from "@/features/portfolio/PortfolioGrid";
+import { SocialLinks } from "@/features/profile/SocialLinks";
+import { profileSocialLinks } from "@/server/db/queries/social-links";
+import { ProfileIndex } from "@/features/profile/ProfileIndex";
+import { getPublicPosition } from "@/server/db/queries/owner-position";
 import { ProfileView } from "@/features/profile/ProfileView";
 import styles from "@/features/profile/Profile.module.css";
 import { publicPortfolio } from "@/server/db/queries/portfolio";
@@ -31,7 +35,11 @@ export default async function EntityPage({ params }: EntityPageProps) {
   const profile = await getProfile((await params).entitySlug);
   if (!profile) notFound();
 
-  const items = await publicPortfolio(profile.id);
+  const [items, index, links] = await Promise.all([
+    publicPortfolio(profile.id),
+    getPublicPosition(profile.id),
+    profileSocialLinks(profile.id),
+  ]);
   const contact =
     profile.method === "WHATSAPP"
       ? `https://wa.me/${profile.phone.slice(1)}`
@@ -55,10 +63,12 @@ export default async function EntityPage({ params }: EntityPageProps) {
         {captureEnabled() && <TrackView entityId={profile.id} />}
         <ProfileView
           profile={profile}
+          social={<SocialLinks links={links} />}
           actions={
             <TrackedContact href={contact} entityId={profile.id} enabled={captureEnabled()} />
           }
         />
+        <ProfileIndex index={index} />
         <PortfolioGrid items={items} entitySlug={profile.slug} />
       </div>
     </PublicShell>

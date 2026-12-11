@@ -8,3 +8,5 @@ realrank_master_product_plan.md
 db/migrations
 db/seeds
 db/tests
+
+.github/modernize/.runtime

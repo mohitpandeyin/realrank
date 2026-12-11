@@ -21,5 +21,13 @@ export default defineConfig([
       ],
     },
   },
-  globalIgnores([".next/**", "coverage/**", "dist/**", "docs/**", "db/**", "next-env.d.ts"]),
+  globalIgnores([
+    ".next/**",
+    "coverage/**",
+    "dist/**",
+    "docs/**",
+    "db/**",
+    "next-env.d.ts",
+    ".github/modernize/.runtime/**",
+  ]),
 ]);

@@ -12,7 +12,7 @@
 
 - Use the existing branch above and its [staging Preview](https://realrank-git-codex-milestone-2-o-060731-mohitpandeyins-projects.vercel.app). The earlier staging.realrank.in deployment may track a different branch.
 - Read AGENTS.md, this file, and the relevant feature documentation. Consult the approved wireframes only for the current slice.
-- Latest successful staging application deployment: `98565f2` contains Payments, Cities, Team and initial launch gates. Entities and staff portfolio review already passed browser acceptance.
+- Latest verified staging application deployment: `b567155` includes payment reversal evidence and SEO/policy pages. Payments, Cities, Team, Entities and portfolio moderation have passed authenticated staging acceptance.
 - Staff portfolio review has passed staging acceptance. The synthetic `Staging QA — Portfolio review` item is published on [Test Realty](https://realrank-git-codex-milestone-2-o-060731-mohitpandeyins-projects.vercel.app/entity/test-realty-24585a5f), including its existing photo.
 - Milestone 5 accepted: real authenticated staff reviewed an existing Test Mode city-slot payment, temporarily reviewed/blocked/restored Ujjain, and exercised Team lifecycle with an isolated synthetic account. Test Realty still has ₹2,010 Rank and four cities. The QA staff record is disabled and has no Supabase Auth identity. No live gateway refund or production data change occurred.
 - Migrations 0016, 0017 and 0018 are applied on staging; do not reapply. The current launch-hardening changes require no new migration.
@@ -194,7 +194,6 @@
 - The report migration adds private ticket storage. Staff handling and private screenshot uploads are pending.
 - Verified locally that the payment context reveals the order field, other issue types hide it, and a browser submission returns a reference. The database test verified private table access and concurrent submission limits. Applied migration 0012 to Supabase staging with RLS enabled and API role grants revoked. Deployed the combined page in 4ca2537. Submitted a fixture payment issue in the staging browser and independently verified the returned reference resolved to an OPEN ticket.
 
-
 ### Staff support, attachments and owner Insights
 
 - Added one optional support screenshot per ticket. Maximum 3 MB input. Actual images are decoded, resized and converted to WebP without metadata. The object stays in the private R2 bucket under `support/`; the staff download endpoint rechecks ticket access each time.
@@ -224,14 +223,12 @@
   - Approving with the photo selected showed the success status and emptied the queue. The public profile displayed the project in Portfolio, and its linked detail showed the corrected description. Both public surfaces loaded the same actual 64 × 48 image. The owner profile also reflected the published project.
   - This was a staging browser acceptance test using the existing synthetic fixture. Role denial, audit attribution and stale-submission checks were covered by local PostgreSQL tests. No production data was changed.
 
-
 ### Admin Entities — implemented, browser acceptance pending
 
 - Replaced the Entities list/detail placeholders with database-backed records for active reviewers and administrators, search by name, phone, city or entity ID, bounded pagination, masked ownership/contact evidence, categories, active city coverage, read-only Rank total and positions, and audit history. Finance has no standalone entity access; payment-context evidence belongs to the upcoming Payments slice.
 - Added migration 0015 for append-only private entity review activity with actor, reason, transition and timestamp. Notes remain internal; requested changes appear on the owner's private My Profile. Suspension changes only entity moderation to RESTRICTED; restoration is limited to previously suspended published entities. Neither action edits Rank, payment, city slot or portfolio records. Transactions recheck current staff permission and reject stale entity versions.
 - Added database integration coverage for search, pending/finance denial, required reason, private note isolation, owner-scoped requests, stale decisions, public visibility, unchanged Rank/ledger/slots/payments, restore and append-only history.
 - Local Next.js route type generation, TypeScript, targeted ESLint, 19 non-database unit tests, production build and client-bundle scan passed. Nine database-gated tests were skipped in the normal unit run. Disposable PostgreSQL fresh verification failed before migration execution: `initdb: could not create shared memory segment: Operation not permitted`. Fresh/upgrade DB acceptance and staging deployment/browser checks are outstanding. No migration was applied to staging or production and no public fixture was altered.
-
 
 - On 11 December 2026, applied the exact additive migration 0015 in the Supabase SQL editor for realrank-staging after confirming dependencies and the synthetic Test Realty fixture. Verified RLS is enabled, the append-only audit trigger is enabled, and anon/authenticated/service_role have no SELECT/INSERT/UPDATE/DELETE privilege.
 - A rollback-only PostgreSQL transaction on Test Realty verified that suspension removes public city ranks and portfolio visibility, audit updates are rejected, restoration restores rank visibility, and the Rank total plus contribution, city slot and payment counts stay unchanged. Independent post-rollback query confirmed PUBLISHED/APPROVED, ₹2,010 credit, four ranked cities and zero entity review audit rows. This validates SQL invariants, not the complete application integration suite.
@@ -242,7 +239,6 @@
 - Committed the recovered entity management work as c69e6cd and pushed the existing branch. Vercel reported successful Preview deployment. The next thread should begin with authenticated staging browser acceptance and then move to Payments.
 
 - On 12 December 2026, authenticated staging browser acceptance passed on Preview c69e6cd: exact-ID search, details, audited internal note and owner change request, suspension (public profile returned not found and all four ranks disappeared), restoration (public profile and published portfolio returned), and unchanged ₹2,010 Rank total and four #1 positions. The signed-in owner saw only the change request, not the internal note. Only the synthetic Test Realty fixture was changed; it was restored to PUBLISHED/APPROVED. Four staging QA audit entries remain intentionally.
-
 
 ### Admin Payments — staging acceptance passed
 
@@ -291,3 +287,8 @@
 - Replaced How it works and Ranking Policy placeholders with approved product mechanics and drafted the Refund Policy preview from existing decisions. Legal Terms and Privacy remain pending merchant/legal identity, jurisdiction, contact, retention and final policy review.
 - Desktop/mobile Chromium regression now passed all 28 scenarios, including the launch documentation and empty staging sitemap.
 - Remaining production gates: business/legal details and reviewed Terms/Privacy/Refund policy; exact financial rules noted above; live Razorpay/MSG91/R2/PostHog configuration, approved paid-city fee, production DB backup and restore rehearsal, monitoring and alerting, role/factor recovery, production city/category/project indexing thresholds, final wireframe parity and accessibility/performance audit, production rollback drill and explicit go-live approval.
+
+- Verified b567155 successful on Vercel and opened the updated How it works, Ranking Policy, empty sitemap and the existing authenticated payment detail without loss of audit evidence.
+- Added baseline HTTP protection against framing and MIME sniffing, strict-origin cross-origin referrer handling, and coverage in the browser smoke tests. Kept the generated Modernize runtime hook outside application lint/format checks; project-wide formatting and lint now pass. The release validation command now explicitly runs database integration tests in addition to fresh/upgrade schema checks.
+- Profile wireframe review found two missing locked elements: the compact city-position/Rank strip and editable social links. Added the shared strip to public and owner profiles, retaining owner top-up controls below Portfolio. Restored existing social-link rows and owner-only add/edit/remove with HTTPS validation, maximum five links enforced under entity lock, and public/owner read and mutation authorization. No database schema change required.
+- Full release validation passed: 23 regular unit tests, 16 database integration-suite tests (including linked public/owner ranks, existing social link compatibility, add/edit/remove, unsafe URL and ownership denial), typecheck, repository-wide lint/format, fresh/upgrade PostgreSQL, concurrency, build and client bundle scan. Browser suite with baseline headers passed 28 before the profile changes; profile browser acceptance still pending.

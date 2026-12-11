@@ -88,6 +88,9 @@ test("health endpoint exposes no operational detail", async ({ request }) => {
   expect(response.ok()).toBe(true);
   expect(await response.json()).toEqual({ status: "ok" });
   expect(response.headers()["cache-control"]).toContain("no-store");
+  expect(response.headers()["x-content-type-options"]).toBe("nosniff");
+  expect(response.headers()["x-frame-options"]).toBe("DENY");
+  expect(response.headers()["content-security-policy"]).toContain("frame-ancestors");
 });
 
 test("Razorpay webhook rejects unsigned requests", async ({ request }) => {

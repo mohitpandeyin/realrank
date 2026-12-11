@@ -6,6 +6,9 @@ import { OwnerCities } from "@/features/position/OwnerCities";
 import { OwnerPosition } from "@/features/position/OwnerPosition";
 import { ProfileEditor } from "@/features/profile/ProfileEditor";
 import { PortfolioGrid } from "@/features/portfolio/PortfolioGrid";
+import { SocialLinks } from "@/features/profile/SocialLinks";
+import { profileSocialLinks } from "@/server/db/queries/social-links";
+import { ProfileIndex } from "@/features/profile/ProfileIndex";
 import { ProfileView } from "@/features/profile/ProfileView";
 import styles from "@/features/profile/Profile.module.css";
 import { getCitySlotFeeRupees } from "@/server/payments/city-slot-price";
@@ -38,12 +41,13 @@ export default async function ManagePage({
       </section>
     );
 
-  const [options, items, projectOptions, index, choices] = await Promise.all([
+  const [options, items, projectOptions, index, choices, links] = await Promise.all([
     profileCategories(),
     ownerPortfolio(owner.id, profile.id),
     portfolioOptions(owner.id, profile.id),
     getOwnerPosition(owner.id, profile.id),
     ownerCityChoices(owner.id, profile.id),
+    profileSocialLinks(profile.id, owner.id),
   ]);
   const review = await ownerEntityReview(owner.id, profile.id);
   return (
@@ -63,6 +67,7 @@ export default async function ManagePage({
       )}
       <ProfileView
         profile={profile}
+        social={<SocialLinks links={links} entityId={profile.id} />}
         actions={
           <>
             <ProfileEditor
@@ -90,6 +95,7 @@ export default async function ManagePage({
           <p>{review.request}</p>
         </section>
       )}
+      <ProfileIndex index={index} owner />
       <PortfolioGrid
         items={items}
         entitySlug={profile.slug}
