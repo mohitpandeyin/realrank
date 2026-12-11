@@ -6,13 +6,13 @@
 
 **Current milestone:** Milestone 5 — Admin operations
 
-**Current slice:** Admin Entities implemented; local and staging SQL validation passed; deployment/browser acceptance pending
+**Current slice:** Admin Entities deployed; authenticated staging browser acceptance pending
 
 ## Resume here
 
 - Use the existing branch above and its [staging Preview](https://realrank-git-codex-milestone-2-o-060731-mohitpandeyins-projects.vercel.app). The earlier staging.realrank.in deployment may track a different branch.
 - Read AGENTS.md, this file, and the relevant feature documentation. Consult the approved wireframes only for the current slice.
-- Latest verified deployment: Vercel Preview `55478ae` contains the staff review feature from `187c702`; live staff moderation passed on 11 December 2026.
+- Latest successful application deployment: Vercel Preview `c69e6cd` contains the Admin Entities slice. Staff portfolio moderation passed earlier on Preview `55478ae`.
 - Staff portfolio review has passed staging acceptance. The synthetic `Staging QA — Portfolio review` item is published on [Test Realty](https://realrank-git-codex-milestone-2-o-060731-mohitpandeyins-projects.vercel.app/entity/test-realty-24585a5f), including its existing photo.
 - Next task: validate admin Entities on staging using the existing synthetic Test Realty fixture. Check search/detail, internal note, owner change request, suspension and restoration, including public removal/restoration and unchanged Rank. Migration 0015 is already applied. Local PostgreSQL fresh and upgrade checks passed. Use a local Codex thread for repository, database and Git tasks; the previous Work thread could edit files but could not start PostgreSQL or write the Git index.
 - After Entities acceptance, continue admin Payments, Cities, staff/team lifecycle and audit checks, then launch hardening per the [blueprint](docs/final-implementation-blueprint.md#milestone-5--admin-operations). Review existing routes, data model, role policy and approved admin wireframes before implementing each slice.
@@ -236,3 +236,5 @@
 - Deployment remains blocked: Git staging failed with Operation not permitted creating .git/index.lock. The local changes are intact. No production migration or fixture change occurred; do not reapply migration 0015 on staging. Application browser acceptance and the disposable PostgreSQL fresh/upgrade suites are still pending.
 
 - Resumed from the original local Codex thread on 11 December. Fresh database verification passed with all 10 database integration tests, including the new entity review test. Upgrade schema verification, TypeScript, targeted ESLint, 19 non-database tests, production build and client-bundle scan also passed. The earlier execution restrictions were specific to the Work thread.
+
+- Committed the recovered entity management work as c69e6cd and pushed the existing branch. Vercel reported successful Preview deployment. The next thread should begin with authenticated staging browser acceptance and then move to Payments.
