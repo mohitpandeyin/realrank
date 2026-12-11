@@ -43,6 +43,10 @@ export async function createNewEntityCheckout(
   const idempotencyKey = `listing-entry:${checkoutId}`;
 
   const quoteResult = await getDatabase().transaction(async (transaction) => {
+    const eligible = await transaction.execute(sql`
+      SELECT 1 FROM cities WHERE slug = ${input.citySlug} AND source_active AND catalog_status = 'AVAILABLE' FOR SHARE
+    `);
+    if (!eligible.rows.length) return null;
     const result = await transaction.execute<CheckoutQuoteRow>(sql`
       SELECT
         cities.id AS city_id,
@@ -57,9 +61,6 @@ export async function createNewEntityCheckout(
       WHERE cities.slug = ${input.citySlug}
         AND (cities.realrank_status = 'LIVE' OR (
           ${Boolean(input.requestCityOpening)} AND cities.realrank_status IN ('UNOPENED', 'EMPTY')
-        ))
-        AND (NOT ${Boolean(input.requestCityOpening)} OR (
-          cities.source_active AND cities.catalog_status = 'AVAILABLE'
         ))
       GROUP BY cities.id
     `);

@@ -17,7 +17,11 @@ const getProfile = cache(publicProfile);
 export async function generateMetadata({ params }: EntityPageProps): Promise<Metadata> {
   const profile = await getProfile((await params).entitySlug);
   if (!profile) return {};
-  return { title: profile.name, description: profile.description ?? undefined };
+  return {
+    title: profile.name,
+    description: profile.description ?? undefined,
+    alternates: { canonical: "/entity/" + profile.slug },
+  };
 }
 
 export default async function EntityPage({ params }: EntityPageProps) {

@@ -20,7 +20,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { entitySlug, itemSlug } = await params;
   const item = await getItem(entitySlug, itemSlug);
   return item
-    ? { title: item.title, description: item.description ?? undefined, robots: { index: false } }
+    ? {
+        title: item.title,
+        description: item.description ?? undefined,
+        alternates: { canonical: "/entity/" + entitySlug + "/portfolio/" + itemSlug },
+        robots: { index: false },
+      }
     : {};
 }
 

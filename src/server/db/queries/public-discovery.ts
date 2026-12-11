@@ -26,7 +26,7 @@ export type DiscoveryEntity = Readonly<{
 }>;
 
 export type PublicDiscovery = Readonly<{
-  city: Readonly<{ id: string; name: string; slug: string }>;
+  city: Readonly<{ id: string; name: string; slug: string; acceptingListings: boolean }>;
   filters: readonly DiscoveryFilter[];
   activeFilterSlug: string | null;
   firstPlaceAmountRupees: string;
@@ -118,7 +118,7 @@ function emptyDiscovery(filterSlug: string | null): PublicDiscovery {
     : null;
 
   return {
-    city: { id: "", name: "Indore", slug: "indore" },
+    city: { id: "", name: "Indore", slug: "indore", acceptingListings: true },
     filters: defaultFilters,
     activeFilterSlug,
     entities: [],
@@ -146,8 +146,9 @@ export async function getPublicDiscovery(
 
   const database = getDatabase();
   const [cityResult, filterResult] = await Promise.all([
-    database.execute<CityRow>(sql`
-      SELECT id::text, canonical_name AS name, slug
+    database.execute<CityRow & { acceptingListings: boolean }>(sql`
+      SELECT id::text, canonical_name AS name, slug,
+        (catalog_status = 'AVAILABLE' AND source_active) AS "acceptingListings"
       FROM cities
       WHERE slug = ${citySlug}
         AND realrank_status = 'LIVE'

@@ -13,6 +13,7 @@ describe("server environment", () => {
       APP_URL: "http://localhost:3000",
       DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/realrank",
       DATABASE_SSL: false,
+      RAZORPAY_LIVE_ENABLED: false,
     });
   });
 

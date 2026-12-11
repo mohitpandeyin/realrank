@@ -57,22 +57,35 @@ export async function staffIdentity(token: string) {
   if (!user) return null;
 
   // The provider has checked this exact token before its claims are used.
-  const payload = z.object({ sub: uuid, aal: z.enum(["aal1", "aal2"]) });
+  const payload = z.object({
+    sub: uuid,
+    aal: z.enum(["aal1", "aal2"]),
+    iat: z.number().int().positive(),
+  });
   try {
     const claims = payload.parse(
       JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString()),
     );
-    return claims.sub === user.id ? { ...user, aal: claims.aal } : null;
+    return claims.sub === user.id ? { ...user, aal: claims.aal, issuedAt: claims.iat } : null;
   } catch {
     return null;
   }
 }
 
-export async function staffAccount(authUserId: string) {
+export async function staffAccount(authUserId: string, issuedAt?: number) {
   const result = await getDatabase().execute<{ id: string; role: StaffRole; status: string }>(sql`
     SELECT id, role, status FROM staff_accounts WHERE auth_user_id = ${authUserId}::uuid
+      AND (${issuedAt ?? null}::bigint IS NULL OR session_valid_after IS NULL OR to_timestamp(${issuedAt ?? null}::bigint) >= session_valid_after)
   `);
   return result.rows[0] ?? null;
+}
+
+export async function staffAccessRequestMessage(staffId: string) {
+  const result = await getDatabase().execute<{ action: string; reason: string | null }>(sql`
+    SELECT action, reason FROM staff_access_decisions WHERE staff_id = ${staffId}::uuid ORDER BY created_at DESC,id DESC LIMIT 1
+  `);
+  const last = result.rows[0];
+  return last?.action === "REQUEST_INFO" ? last.reason : null;
 }
 
 export async function readStaffSession() {
@@ -80,6 +93,6 @@ export async function readStaffSession() {
   const identity = token ? await staffIdentity(token) : null;
   if (identity?.aal !== "aal2" || !identity.factors?.some((factor) => factor.status === "verified"))
     return null;
-  const account = await staffAccount(identity.id);
+  const account = await staffAccount(identity.id, identity.issuedAt);
   return account?.status === "ACTIVE" ? account : null;
 }

@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import {
   staffAccount,
+  staffAccessRequestMessage,
   staffAuthRequest,
   staffCookie,
   staffIdentity,
@@ -60,8 +61,16 @@ export async function signInStaff(
     `);
     account = await staffAccount(identity.id);
   }
-  if (account?.status !== "ACTIVE")
-    return { notice: "An administrator must approve your staff access." };
+  if (account?.status !== "ACTIVE") {
+    if (account?.status === "DISABLED")
+      return { notice: "Your staff access is unavailable. Contact an administrator." };
+    const request = account ? await staffAccessRequestMessage(account.id) : null;
+    return {
+      notice: request
+        ? "An administrator requested information: " + request
+        : "An administrator must approve your staff access.",
+    };
+  }
 
   const factor = identity.factors?.find(
     ({ status, factor_type }) => status === "verified" && factor_type === "totp",

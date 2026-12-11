@@ -41,30 +41,42 @@ test("floating listing action appears only after the hero", async ({ page }) => 
   const floatingAction = page.getByTestId("floating-list-entity");
   await expect(floatingAction).toHaveAttribute("aria-hidden", "true");
 
-  await page.locator("#realrank-index").scrollIntoViewIfNeeded();
+  const viewport = page.viewportSize();
+  if (viewport && viewport.height > 400) await page.setViewportSize({ ...viewport, height: 400 });
+  await page
+    .locator("#rr-discovery-hero")
+    .evaluate((hero) =>
+      window.scrollTo(0, window.scrollY + hero.getBoundingClientRect().bottom + 8),
+    );
   await expect(floatingAction).toHaveAttribute("aria-hidden", "false");
 });
 
 test("listing amount accepts free entry and buttons step to adjacent tens", async ({ page }) => {
   await page.goto("/?amount=151#rr-entry-form");
 
-  const amount = page.getByLabel("Rank Amount, minimum 10 rupees");
+  const hero = page.locator("#rr-discovery-hero");
+  const amount = hero.getByLabel("Rank Amount, minimum 10 rupees");
   await expect(amount).toHaveValue("151");
 
-  await page.getByRole("button", { name: "Move to the next 10-rupee amount" }).click();
+  await hero.getByRole("button", { name: "Move to the next 10-rupee amount" }).click();
   await expect(amount).toHaveValue("160");
 
-  await page.getByRole("button", { name: "Move to the previous 10-rupee amount" }).click();
+  await hero.getByRole("button", { name: "Move to the previous 10-rupee amount" }).click();
   await expect(amount).toHaveValue("150");
 });
 
 test("listing entry reports server validation without reaching checkout", async ({ page }) => {
   await page.goto("/#rr-entry-form");
 
-  await page.getByLabel("Entity name").fill("A");
-  await page.getByLabel("Contact or WhatsApp number").fill("123");
-  await page.getByLabel("Rank Amount, minimum 10 rupees").fill("9");
-  await page.getByRole("button", { name: "List your Entity" }).click();
+  const hero = page.locator("#rr-discovery-hero");
+  await hero.getByLabel("Entity name").fill("A");
+  await hero.getByLabel("Contact or WhatsApp number").fill("123");
+  await hero.getByLabel("Rank Amount, minimum 10 rupees").fill("9");
+  // Bypass native constraints in this test to exercise the server validation boundary.
+  await hero.locator("form").evaluate((form: HTMLFormElement) => {
+    form.noValidate = true;
+  });
+  await hero.getByRole("button", { name: "List your Entity" }).click();
 
   await expect(page.getByText("Enter an entity name with at least 2 characters.")).toBeVisible();
   await expect(page.getByText("Enter a valid 10-digit Indian mobile number.")).toBeVisible();
@@ -92,10 +104,22 @@ test("canonical redirects use permanent redirect status", async ({ request }) =>
   expect(response.headers().location).toBe("/help");
 });
 
-test("admin parent routes exist without exposing records", async ({ page }) => {
-  await page.goto("/admin/entities");
-  await expect(page.getByRole("heading", { level: 1, name: "Entities" })).toBeVisible();
-  await expect(page.getByText("Protected entities list route")).toBeVisible();
+test("admin records require an authenticated staff session", async ({ page }) => {
+  for (const path of [
+    "/admin",
+    "/admin/entities",
+    "/admin/payments",
+    "/admin/cities",
+    "/admin/support",
+    "/admin/team",
+  ]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/admin\/access$/);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Realrank operations" }),
+    ).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Staff navigation" })).toHaveCount(0);
+  }
 });
 
 test("owner pages require a verified session", async ({ page }) => {
@@ -106,7 +130,7 @@ test("owner pages require a verified session", async ({ page }) => {
 
 test("transaction shell keeps help accessible", async ({ page }) => {
   await page.goto("/access");
-  await expect(page.getByRole("link", { name: "Get help" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /help/i })).toBeVisible();
   await expect(
     page.getByRole("heading", { level: 1, name: "Manage your Realrank profile" }),
   ).toBeVisible();

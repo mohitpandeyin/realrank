@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { indexingEnabled } from "@/config/indexing";
 import { PublicShell } from "@/components/navigation/Shells";
 import { ButtonLink } from "@/components/ui/Button";
 import { FoundationPage } from "@/components/ui/FoundationPage";
@@ -23,7 +24,11 @@ export async function generateMetadata({ searchParams }: HomeProps): Promise<Met
         ? "Choose a city"
         : `Real Estate Companies & Marketers in ${cities[0]?.name ?? "Indore"}`,
     alternates: { canonical: "/" },
-    robots: filters.category || filters.amount ? { index: false } : undefined,
+    robots: !indexingEnabled()
+      ? { index: false, follow: false }
+      : filters.category || filters.amount
+        ? { index: false }
+        : undefined,
   };
 }
 

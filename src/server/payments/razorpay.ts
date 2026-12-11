@@ -16,7 +16,7 @@ const razorpayOrderSchema = z.object({
 
 export class PaymentConfigurationError extends Error {
   constructor() {
-    super("Razorpay Test Mode is not configured.");
+    super("Razorpay checkout is not configured for this environment.");
     this.name = "PaymentConfigurationError";
   }
 }
@@ -64,12 +64,33 @@ export class RazorpayGateway implements PaymentGateway {
   }
 }
 
+export function checkoutModeAllowed(
+  appEnv: string,
+  keyId: string,
+  liveEnabled: boolean,
+  deployment?: string,
+) {
+  if (appEnv === "production") {
+    return liveEnabled && deployment !== "preview" && keyId.startsWith("rzp_live_");
+  }
+  return keyId.startsWith("rzp_test_");
+}
+
 export function getRazorpayGateway(): Readonly<{
   gateway: PaymentGateway;
   publicKeyId: string;
 }> {
   const environment = getServerEnvironment();
-  if (!environment.RAZORPAY_KEY_ID || !environment.RAZORPAY_KEY_SECRET) {
+  if (
+    !environment.RAZORPAY_KEY_ID ||
+    !environment.RAZORPAY_KEY_SECRET ||
+    !checkoutModeAllowed(
+      environment.APP_ENV,
+      environment.RAZORPAY_KEY_ID,
+      environment.RAZORPAY_LIVE_ENABLED,
+      process.env.VERCEL_ENV,
+    )
+  ) {
     throw new PaymentConfigurationError();
   }
 
@@ -96,6 +117,7 @@ export function isValidRazorpaySignature(
 }
 
 export function verifyRazorpayWebhookSignature(rawBody: string, signature: string): boolean {
+  if (!signature) return false;
   const secret = getServerEnvironment().RAZORPAY_WEBHOOK_SECRET;
   return secret ? isValidRazorpaySignature(rawBody, signature, secret) : false;
 }

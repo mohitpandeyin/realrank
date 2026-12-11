@@ -11,6 +11,7 @@ export const serverEnvironmentSchema = z.object({
   DATABASE_URL: z.string().min(1),
   DATABASE_SSL: booleanFromString,
   DATABASE_SSL_CA: z.string().trim().min(1).optional(),
+  RAZORPAY_LIVE_ENABLED: booleanFromString,
   RAZORPAY_KEY_ID: z.string().min(1).optional(),
   RAZORPAY_KEY_SECRET: z.string().min(1).optional(),
   RAZORPAY_WEBHOOK_SECRET: z.string().min(1).optional(),

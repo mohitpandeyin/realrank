@@ -4,18 +4,19 @@
 
 **Current branch:** `codex/milestone-2-owner-profile`
 
-**Current milestone:** Milestone 5 — Admin operations
+**Current milestone:** Milestone 5 — Admin operations / Milestone 6 — Launch hardening started
 
-**Current slice:** Admin Payments validated and migration applied; staging browser acceptance pending
+**Current slice:** Payments, Cities and Team implemented; database migrations applied; staging staff browser acceptance pending
 
 ## Resume here
 
 - Use the existing branch above and its [staging Preview](https://realrank-git-codex-milestone-2-o-060731-mohitpandeyins-projects.vercel.app). The earlier staging.realrank.in deployment may track a different branch.
 - Read AGENTS.md, this file, and the relevant feature documentation. Consult the approved wireframes only for the current slice.
-- Latest successful application deployment: Vercel Preview `c69e6cd` contains the Admin Entities slice. Staff portfolio moderation passed earlier on Preview `55478ae`.
+- Payments application deployed successfully from `fcb52c5`; Entities and staff portfolio review passed earlier. Cities and Team release is in progress.
 - Staff portfolio review has passed staging acceptance. The synthetic `Staging QA — Portfolio review` item is published on [Test Realty](https://realrank-git-codex-milestone-2-o-060731-mohitpandeyins-projects.vercel.app/entity/test-realty-24585a5f), including its existing photo.
-- Next task: finish Admin Payments authenticated staging browser acceptance on the existing branch. Migration 0016 is already applied. Local fresh and upgrade verification passed; verify search/detail, allocation and gateway evidence, and an audited reconciliation decision on a Test Mode fixture. Do not execute a gateway refund.
-- After Entities acceptance, continue admin Payments, Cities, staff/team lifecycle and audit checks, then launch hardening per the [blueprint](docs/final-implementation-blueprint.md#milestone-5--admin-operations). Review existing routes, data model, role policy and approved admin wireframes before implementing each slice.
+- Next task: complete one authenticated staging staff acceptance session. Payments: search a Test Realty Test Mode capture, confirm allocations and signed gateway evidence, record reconciliation/escalation with reason, verify history and unchanged monetary state. Do not execute a gateway refund. Cities: use a synthetic or unused staging city, review/block and return it to its previous catalogue status, verify search/eligibility and preserved publication. Team: inspect the current admin and pending/disabled accounts, exercise lifecycle only using a disposable staging test account; never disable the bootstrap administrator. Staff authenticator confirmation is required.
+- Migrations 0016, 0017 and 0018 are applied on staging; do not reapply. Fresh and upgrade suites passed locally.
+- Remaining launch gates: provider-confirmed refund/reversal workflow, production credential/configuration review, legal policy approval, secure MFA factor recovery, production index eligibility and sitemap, approved paid city fee, monitoring/backups/restore, full wireframe accessibility and device review, staged rollback and live payment acceptance. Keep live checkout and indexing disabled until explicit launch approval.
 - Keep work scoped to one end-to-end slice, use targeted tests while editing, run release checks before publishing, and record deployment and verification results here. A fresh chat can resume from this section without repeating the full conversation.
 
 ## Completed
@@ -252,3 +253,17 @@
 - Resumed in the same thread at 02:16 IST on 12 December. Local PostgreSQL is still blocked by the shared-memory restriction. Used the authenticated Supabase SQL Editor for the realrank-staging project as an independent check: migration 0015 and the audit trigger exist, migration 0016 was absent, and the Test Realty fixture has three payment records. Executed migration 0016's DDL and a reconciliation audit insert inside a rollback-only transaction. Confirmed denial of direct API-role privileges, audit update rejection, and unchanged payment/refund status and entity Rank credit. PostgreSQL returned rollback_confirmed=true; migration 0016 remains unapplied. Full application database integration and deployment remain pending.
 
 - Resumed in the local Codex thread on 12 December. Fresh database verification passed with all 11 database integration tests, including payment review concurrency, duplicate refund-review prevention and unchanged financial evidence. Upgrade verification, typecheck, targeted lint, 19 non-database tests, production build and bundle security passed. Applied migration 0016 on realrank-staging after the successful tests. Independently verified row-level security, active append-only trigger, denied API-role privileges and an empty audit table.
+
+- Vercel confirmed the Payments Preview deployment from fcb52c5. Existing administrator credentials reached the authenticator challenge; authenticated browser reconciliation remains pending. No gateway refund was initiated.
+
+### Admin Cities and Team lifecycle
+
+- Added searchable, paginated city catalogue list/detail screens with official source references, aliases, catalogue and publication states, ranked count, audited Available/Needs review/Blocked decisions and immutable reasons. Catalogue review preserves live publication and existing ranking/financial history. New listing and city-selection paths honor catalogue eligibility; public indexes remain visible, with new claim controls hidden when a city is not accepting listings. A non-live city with an opening checkout awaiting completion cannot be blocked by this action.
+- Added the administrator-only Team list, status filter, staff detail and audit history. Pending access approval, rejection, information requests, role changes, disable, reactivate and require fresh sign-in are audited. No self-management; another active administrator must act. Old app sessions are rejected after access changes by comparing the provider-validated token issuance time to the staff session cutoff. A pending applicant receives the latest information request on their next authenticated sign-in. Actual lost-authenticator factor recovery remains a provider-operated, separately reviewed workflow.
+- Applied 0017 and 0018 only to staging after fresh and upgrade local tests; verified row-level security, append-only triggers and denied API privileges for payment, city and staff audit tables. No staff accounts or live city statuses were changed by these migrations.
+
+### Launch hardening started
+
+- Added opt-in live Razorpay checkout and production indexing controls. Test environments cannot start live checkout; a Vercel Preview cannot enable live checkout or indexing. Added robots.txt, metadata base and public profile/project canonical URLs. City and project indexing remain held pending eligibility criteria. Legal placeholders are still launch blockers.
+- Updated stale Playwright selectors to match the current discovery and admin routes; verified no logged-out staff route exposes data and unsigned webhooks reject requests even without local DB configuration. The desktop and mobile Chromium regression suite passed all 26 scenarios. Latest validation also passed 20 normal unit tests, all 13 database integration tests, fresh and upgrade migrations, concurrency and schema smoke checks, TypeScript, targeted ESLint, production build and client bundle scan.
+- The next live acceptance step requires staff MFA. No production deployments, payments, or account role changes were performed.

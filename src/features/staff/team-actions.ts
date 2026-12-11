@@ -1,27 +1,38 @@
 "use server";
 
-import { sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-
 import { readStaffSession, uuid } from "@/server/auth/staff";
-import { getDatabase } from "@/server/db/client";
+import { decideStaff } from "@/server/db/queries/staff-team";
 
-export async function approveStaff(id: string, form: FormData) {
+type State = { error?: string; notice?: string };
+export async function updateStaff(
+  id: string,
+  updated: string,
+  _state: State,
+  form: FormData,
+): Promise<State> {
   const staff = await readStaffSession();
   const role = z.enum(["reviewer", "finance", "administrator"]).safeParse(form.get("role"));
-  if (staff?.role !== "administrator" || !role.success || !uuid.safeParse(id).success) return;
-
-  await getDatabase().execute(sql`
-    WITH approved AS (
-      UPDATE staff_accounts pending SET role = ${role.data}, status = 'ACTIVE'
-      WHERE pending.id = ${id}::uuid AND pending.status = 'PENDING' AND pending.id <> ${staff.id}::uuid
-        AND EXISTS (SELECT 1 FROM staff_accounts actor
-          WHERE actor.id = ${staff.id}::uuid AND actor.role = 'administrator' AND actor.status = 'ACTIVE')
-      RETURNING pending.id, pending.role
-    )
-    INSERT INTO staff_access_decisions (staff_id, decided_by, role)
-    SELECT approved.id, ${staff.id}::uuid, approved.role FROM approved
-  `);
+  const decision = z
+    .enum([
+      "APPROVE",
+      "REJECT",
+      "REQUEST_INFO",
+      "CHANGE_ROLE",
+      "DISABLE",
+      "REACTIVATE",
+      "REQUIRE_SIGN_IN",
+    ])
+    .safeParse(form.get("decision"));
+  const reason = String(form.get("reason") ?? "").trim();
+  if (staff?.role !== "administrator" || !uuid.safeParse(id).success)
+    return { error: "Administrator access is required." };
+  if (!role.success || !decision.success || !reason || reason.length > 1000)
+    return { error: "Choose an action and role and provide a reason." };
+  if (!(await decideStaff(staff.id, id, updated, decision.data, role.data, reason)))
+    return { error: "The action is unavailable or the record changed. Refresh and try again." };
   revalidatePath("/admin/team");
+  revalidatePath("/admin/team/" + id);
+  return { notice: "Staff decision recorded." };
 }

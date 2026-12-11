@@ -98,10 +98,12 @@ function EntityCard({
   entity,
   citySlug,
   claimPath,
+  acceptingListings,
 }: {
   entity: DiscoveryEntity;
   citySlug: string;
   claimPath: string;
+  acceptingListings: boolean;
 }) {
   const isWhatsapp = entity.contactMethod === "WHATSAPP";
   const ContactIcon = isWhatsapp ? MessageCircle : Phone;
@@ -153,13 +155,15 @@ function EntityCard({
           <strong>{formatRupees(entity.rankTotalPaise)}</strong>
           <span>rank total</span>
         </span>
-        <Link
-          className={styles.rrClaim}
-          href={`${claimPath}?amount=${claimAmountRupees.toString()}#rr-entry-form`}
-          aria-label={`Set Rank Amount to claim position ${entity.position} in ${citySlug}`}
-        >
-          Claim #{entity.position}
-        </Link>
+        {acceptingListings && (
+          <Link
+            className={styles.rrClaim}
+            href={`${claimPath}?amount=${claimAmountRupees.toString()}#rr-entry-form`}
+            aria-label={`Set Rank Amount to claim position ${entity.position} in ${citySlug}`}
+          >
+            Claim #{entity.position}
+          </Link>
+        )}
       </div>
     </article>
   );
@@ -196,14 +200,18 @@ export function DiscoveryHome({
           property categories. Bid transparently, showcase live portfolios, and connect directly
           with high-intent property buyers—zero commission fees, zero middleman algorithms.
         </p>
-        <ListingEntryForm
-          citySlug={discovery.city.slug}
-          initialAmountRupees={initialAmountRupees}
-          firstPlaceAmountRupees={discovery.firstPlaceAmountRupees}
-        />
+        {discovery.city.acceptingListings ? (
+          <ListingEntryForm
+            citySlug={discovery.city.slug}
+            initialAmountRupees={initialAmountRupees}
+            firstPlaceAmountRupees={discovery.firstPlaceAmountRupees}
+          />
+        ) : (
+          <p>New listings are temporarily unavailable in this city.</p>
+        )}
       </section>
 
-      <StickyListingAction />
+      {discovery.city.acceptingListings && <StickyListingAction />}
 
       <section className={styles.rrIndex} id="realrank-index">
         <div className={styles.rrIndexInner}>
@@ -261,7 +269,11 @@ export function DiscoveryHome({
             {discovery.entities.length === 0 ? (
               <div className={styles.rrEmptyState}>
                 <strong>No matching entities yet</strong>
-                <span>Try another category or be the first to list here.</span>
+                <span>
+                  {discovery.city.acceptingListings
+                    ? "Try another category or be the first to list here."
+                    : "Try another category."}
+                </span>
               </div>
             ) : (
               discovery.entities.map((entity, index) => (
@@ -278,7 +290,12 @@ export function DiscoveryHome({
                       <span>Positions 4 onward</span>
                     </div>
                   ) : null}
-                  <EntityCard entity={entity} citySlug={discovery.city.slug} claimPath={cityPath} />
+                  <EntityCard
+                    entity={entity}
+                    citySlug={discovery.city.slug}
+                    claimPath={cityPath}
+                    acceptingListings={discovery.city.acceptingListings}
+                  />
                 </div>
               ))
             )}

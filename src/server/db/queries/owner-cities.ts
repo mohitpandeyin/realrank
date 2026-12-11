@@ -16,7 +16,7 @@ export async function ownerCityChoices(ownerId: string, entityId: string) {
     db.execute<{ id: string; name: string; state: string }>(sql`
       SELECT c.id, c.canonical_name AS name, c.state_name AS state
       FROM cities c JOIN entities e ON e.id = ${entityId}::uuid
-      WHERE e.owner_account_id = ${ownerId}::uuid AND c.realrank_status = 'LIVE'
+      WHERE e.owner_account_id = ${ownerId}::uuid AND c.realrank_status = 'LIVE' AND c.catalog_status = 'AVAILABLE' AND c.source_active
         AND NOT EXISTS (
           SELECT 1 FROM city_listings l WHERE l.entity_id = e.id AND l.city_id = c.id AND l.unassigned_at IS NULL
         )
@@ -61,7 +61,7 @@ export async function assignAvailableCity(ownerId: string, entityId: string, cit
         : "This city already has a listing for your entity.";
 
     const city = await tx.execute(sql`
-      SELECT 1 FROM cities WHERE id = ${cityId}::uuid AND realrank_status = 'LIVE' FOR SHARE
+      SELECT 1 FROM cities WHERE id = ${cityId}::uuid AND realrank_status = 'LIVE' AND catalog_status = 'AVAILABLE' AND source_active FOR SHARE
     `);
     if (!city.rows.length) return "Choose a city with a live index.";
 
@@ -121,7 +121,7 @@ export async function replaceOwnerCity(
       return "This city slot is no longer available to change.";
     if (listing.city_id === cityId) return null;
     const available = await tx.execute(sql`
-      SELECT 1 FROM cities c WHERE c.id = ${cityId}::uuid AND c.realrank_status = 'LIVE'
+      SELECT 1 FROM cities c WHERE c.id = ${cityId}::uuid AND c.realrank_status = 'LIVE' AND c.catalog_status = 'AVAILABLE' AND c.source_active
         AND NOT EXISTS (SELECT 1 FROM city_listings l WHERE l.entity_id = ${entityId}::uuid AND l.city_id = c.id AND l.unassigned_at IS NULL)
       FOR SHARE OF c
     `);
