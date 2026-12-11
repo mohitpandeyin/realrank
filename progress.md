@@ -269,3 +269,5 @@
 - The next live acceptance step requires staff MFA. No production deployments, payments, or account role changes were performed.
 
 - Vercel reported successful staging Preview deployment of fd3a9ef, including Cities, Team lifecycle and launch gates. The remaining authenticated browser acceptance is pending staff MFA.
+
+- Staging robots.txt returned Disallow: /, Test Realty public profile and portfolio image still loaded, and noindex/nofollow was present. Browser verification found a localhost canonical URL because APP_URL was unset in Preview; fixed metadata origin fallback to the Vercel branch URL, with production APP_URL taking priority. Added unit coverage; 21 unit tests, typecheck, production build and bundle scan passed.

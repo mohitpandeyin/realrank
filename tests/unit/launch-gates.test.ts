@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { indexingEnabled } from "@/config/indexing";
+import { indexingEnabled, metadataOrigin } from "@/config/indexing";
 import { checkoutModeAllowed } from "@/server/payments/razorpay";
 
 it("keeps staging out of search and live payment mode", () => {
@@ -19,4 +19,22 @@ it("keeps staging out of search and live payment mode", () => {
   expect(checkoutModeAllowed("production", "rzp_live_example", false)).toBe(false);
   expect(checkoutModeAllowed("production", "rzp_live_example", true, "preview")).toBe(false);
   expect(checkoutModeAllowed("production", "rzp_live_example", true, "production")).toBe(true);
+});
+
+it("uses the branch origin for Preview when APP_URL is unset or localhost", () => {
+  expect(
+    metadataOrigin({
+      VERCEL_ENV: "preview",
+      APP_URL: "http://localhost:3000",
+      VERCEL_BRANCH_URL: "preview.example.test",
+    }).origin,
+  ).toBe("https://preview.example.test");
+  expect(
+    metadataOrigin({
+      VERCEL_ENV: "production",
+      APP_URL: "https://realrank.in",
+      VERCEL_PROJECT_PRODUCTION_URL: "other.example.test",
+    }).origin,
+  ).toBe("https://realrank.in");
+  expect(metadataOrigin({}).origin).toBe("http://localhost:3000");
 });
