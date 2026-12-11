@@ -6,17 +6,17 @@
 
 **Current milestone:** Milestone 6 — Launch hardening
 
-**Current slice:** Milestone 5 staging acceptance passed; payment reversal evidence, SEO and launch policy pages implemented
+**Current slice:** Milestone 5 accepted; launch safeguards, shared profile alignment, accessibility and restore rehearsal
 
 ## Resume here
 
 - Use the existing branch above and its [staging Preview](https://realrank-git-codex-milestone-2-o-060731-mohitpandeyins-projects.vercel.app). The earlier staging.realrank.in deployment may track a different branch.
 - Read AGENTS.md, this file, and the relevant feature documentation. Consult the approved wireframes only for the current slice.
-- Latest verified staging application deployment: `b567155` includes payment reversal evidence and SEO/policy pages. Payments, Cities, Team, Entities and portfolio moderation have passed authenticated staging acceptance.
+- Latest verified staging application deployment: `05b9849` includes payment reversal evidence, SEO/policy pages, HTTP safeguards and shared profile improvements. Payments, Cities, Team, Entities and portfolio moderation have passed authenticated staging acceptance.
 - Staff portfolio review has passed staging acceptance. The synthetic `Staging QA — Portfolio review` item is published on [Test Realty](https://realrank-git-codex-milestone-2-o-060731-mohitpandeyins-projects.vercel.app/entity/test-realty-24585a5f), including its existing photo.
 - Milestone 5 accepted: real authenticated staff reviewed an existing Test Mode city-slot payment, temporarily reviewed/blocked/restored Ujjain, and exercised Team lifecycle with an isolated synthetic account. Test Realty still has ₹2,010 Rank and four cities. The QA staff record is disabled and has no Supabase Auth identity. No live gateway refund or production data change occurred.
 - Migrations 0016, 0017 and 0018 are applied on staging; do not reapply. The current launch-hardening changes require no new migration.
-- Next tasks: verify the new launch-hardening deployment, finalize legal/production inputs, complete the remaining financial and launch checks below, and conduct final UI/UX, accessibility and performance review. Keep live checkout and indexing disabled until explicit launch approval.
+- Next tasks: finalize legal/production inputs, complete the financial and operational launch gates below, and finish authenticated accessibility, performance and full wireframe-parity review. Keep live checkout and indexing disabled until explicit launch approval.
 - Financial decisions still needed: partial/mixed allocation refunds, refunded paid-slot entitlement/access, and public visibility when all Rank credit is reversed. Full single Rank allocation refunds and confirmed full chargebacks are supported; partial/mixed or conflicting evidence is retained for finance review without guessing an allocation. Configure the Razorpay refund/dispute event subscriptions and verify genuine provider Test Mode delivery before live payment activation.
 - Keep work scoped to one end-to-end slice, use targeted tests while editing, run release checks before publishing, and record deployment and verification results here. A fresh chat can resume from this section without repeating the full conversation.
 
@@ -291,4 +291,20 @@
 - Verified b567155 successful on Vercel and opened the updated How it works, Ranking Policy, empty sitemap and the existing authenticated payment detail without loss of audit evidence.
 - Added baseline HTTP protection against framing and MIME sniffing, strict-origin cross-origin referrer handling, and coverage in the browser smoke tests. Kept the generated Modernize runtime hook outside application lint/format checks; project-wide formatting and lint now pass. The release validation command now explicitly runs database integration tests in addition to fresh/upgrade schema checks.
 - Profile wireframe review found two missing locked elements: the compact city-position/Rank strip and editable social links. Added the shared strip to public and owner profiles, retaining owner top-up controls below Portfolio. Restored existing social-link rows and owner-only add/edit/remove with HTTPS validation, maximum five links enforced under entity lock, and public/owner read and mutation authorization. No database schema change required.
-- Full release validation passed: 23 regular unit tests, 16 database integration-suite tests (including linked public/owner ranks, existing social link compatibility, add/edit/remove, unsafe URL and ownership denial), typecheck, repository-wide lint/format, fresh/upgrade PostgreSQL, concurrency, build and client bundle scan. Browser suite with baseline headers passed 28 before the profile changes; profile browser acceptance still pending.
+- Full release validation passed: 23 regular unit tests, 16 database integration-suite tests (including linked public/owner ranks, existing social link compatibility, add/edit/remove, unsafe URL and ownership denial), typecheck, repository-wide lint/format, fresh/upgrade PostgreSQL, concurrency, build and client bundle scan. Browser suite with baseline headers and profile changes passed 28 scenarios.
+
+- Vercel deployment 05b9849 passed authenticated profile acceptance: the shared city strip showed the same four city positions and ₹2,010 Rank on both views. Added a synthetic social link, verified public visibility, edited its platform and display label, then removed it and confirmed it disappeared publicly. Both owner and public layouts were measured at 320, 375, 768 and 1440px with no horizontal overflow. The temporary link was removed.
+- Added a disposable PostgreSQL backup/restore rehearsal to the release pipeline. Local custom-format backup, restore into a separate database and restored-data smoke/concurrency checks passed; no real staging or production data was backed up or overwritten.
+- Added automated WCAG 2 A/AA and 2.1 A/AA accessibility checks for six public/sign-in routes at mobile and desktop widths. Fixed two Claim action accessible-name patterns. All 40 Chromium scenarios passed locally, including 12 accessibility checks. Authenticated accessibility and manual keyboard/screen-reader checks are still required; this is not a conformance certification.
+
+### Remaining launch sign-off
+
+- [ ] Business: confirm partial/mixed payment reversal allocation, refunded city-slot access, zero-Rank public visibility, and production paid-city fee.
+- [ ] Legal: business identity and support/privacy contacts, applicable jurisdiction, retention/deletion policy, reviewed Terms, Privacy and Refund policy before enabling public launch.
+- [ ] Providers: subscribe to and verify genuine Razorpay Test Mode refund/dispute delivery, then separately configure and verify production Razorpay, MSG91, R2 and PostHog. Do not enable live checkout without approval.
+- [ ] Operations: production backup retention and recovery drill, monitoring/alerts, deployment rollback rehearsal and staff MFA recovery process.
+- [ ] Quality: remaining wireframe parity (including header Help behavior), authenticated accessibility, manual keyboard/screen-reader and real-device/performance review. Define city/category/project index thresholds; split sitemaps if the initial profile limit approaches.
+- [ ] Release: explicit production launch approval. Search indexing and live checkout remain disabled.
+
+- The expanded release validation passed again with the backup check included: 23 regular unit tests, 16 database-suite tests, fresh/upgrade/restore schema and concurrency checks, typecheck, complete lint/format, production build and client bundle scan. The production-dependency audit reported no known vulnerabilities at execution time. This is not a security certification.
+- Added the [release and incident runbook](docs/release-operations.md), including rollback/reconciliation, monitoring signals, staff MFA recovery and hosted backup verification. Updated the database README with migration order through 0018 and the restore test command.

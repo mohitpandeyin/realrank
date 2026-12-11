@@ -159,7 +159,7 @@ function EntityCard({
           <Link
             className={styles.rrClaim}
             href={`${claimPath}?amount=${claimAmountRupees.toString()}#rr-entry-form`}
-            aria-label={`Set Rank Amount to claim position ${entity.position} in ${citySlug}`}
+            aria-label={`Claim #${entity.position} in ${citySlug}`}
           >
             Claim #{entity.position}
           </Link>

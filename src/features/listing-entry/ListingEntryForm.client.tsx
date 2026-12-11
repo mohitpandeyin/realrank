@@ -103,7 +103,7 @@ export function ListingEntryForm({
               className={styles.rrClaimFirst}
               type="button"
               onClick={() => setRankAmount(firstPlaceAmountRupees)}
-              aria-label={`Set Rank Amount to ${firstPlaceAmountRupees} rupees to claim position 1`}
+              aria-label={`${formatRankAmount(firstPlaceAmountRupees)} to claim #1`}
             >
               <CornerDownLeft aria-hidden="true" size={14} />
               <strong>{formatRankAmount(firstPlaceAmountRupees)}</strong> to claim #1

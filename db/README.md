@@ -11,6 +11,19 @@ This directory contains the pre-build PostgreSQL contract for Realrank. It targe
 5. `0005_payment_ownership_and_security.sql` — concurrency-safe Rank totals, payment-allocation idempotency, ownership-onboarding sessions, phone-verification invariants and explicit public-view columns.
 6. `0006_checkout_status_access.sql` — hashed checkout-status credentials for new orders. Apply before deploying the payment-status code.
 
+7. `0007_onboarding_otp.sql` — onboarding OTP challenges.
+8. `0008_owner_sign_in.sql` — owner sign-in and session handling.
+9. `0009_portfolio_review.sql` — portfolio review state.
+10. `0010_owner_city_reassignment.sql` — owner city reassignment.
+11. `0011_paid_city_activation.sql` — paid city slots and activation.
+12. `0012_support_tickets.sql` — support requests.
+13. `0013_support_operations.sql` — support operations and attachments.
+14. `0014_staff_portfolio_review.sql` — staff portfolio moderation.
+15. `0015_staff_entity_review.sql` — staff entity moderation.
+16. `0016_staff_payment_review.sql` — immutable payment-review evidence.
+17. `0017_staff_city_review.sql` — city catalogue decisions.
+18. `0018_staff_lifecycle.sql` — staff access and session lifecycle.
+
 The sequence is additive: later migrations add tables, constraints, indexes, functions and views. They do not rename or drop customer data. A legacy import must retain its original values in the dedicated legacy columns until owners confirm ambiguous mappings.
 
 ## Development fixtures
@@ -34,5 +47,9 @@ RR_DB_VERIFY_MODE=upgrade ./scripts/verify_database.sh
 ```
 
 Both modes also run concurrent Rank-contribution and category-cap checks against the temporary database.
+
+Use `pnpm db:verify:backup` to rehearse a custom-format dump and restore into a separate disposable database, followed by the same smoke and concurrency checks. Use `RR_TEST_PAYMENT_DB=1 pnpm db:verify` for the application database integration suite. Both are included in `pnpm validate`. No real customer data is required.
+
+See the [release and incident runbook](../docs/release-operations.md) for hosted recovery and rollout requirements.
 
 Application migrations should eventually be generated and tracked by Drizzle, but these SQL files remain the authoritative pre-build schema contract. Do not let an ORM silently weaken database checks or replace the immutable payment/Rank ledgers with mutable totals.

@@ -35,7 +35,7 @@ if [ "$RR_DB_VERIFY_MODE" = "upgrade" ]; then
     case "${RR_MIGRATION##*/}" in 000[1-4]_*) continue ;; esac
     psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$RR_DB_VERIFY_PORT" -U postgres -d realrank_verify -f "$RR_MIGRATION" >/dev/null
   done
-elif [ "$RR_DB_VERIFY_MODE" = "fresh" ]; then
+elif [ "$RR_DB_VERIFY_MODE" = "fresh" ] || [ "$RR_DB_VERIFY_MODE" = "backup" ]; then
   for RR_MIGRATION in "$RR_REPO_ROOT"/db/migrations/*.sql; do
     psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$RR_DB_VERIFY_PORT" -U postgres -d realrank_verify -f "$RR_MIGRATION" >/dev/null
   done
@@ -46,13 +46,22 @@ else
   exit 2
 fi
 
-PGHOST=127.0.0.1 PGPORT=$RR_DB_VERIFY_PORT PGUSER=postgres PGDATABASE=realrank_verify \
+RR_DB_VERIFY_NAME=realrank_verify
+if [ "$RR_DB_VERIFY_MODE" = "backup" ]; then
+  pg_dump -h 127.0.0.1 -p "$RR_DB_VERIFY_PORT" -U postgres -Fc -f "$RR_DB_VERIFY_DIR/fixture.dump" realrank_verify
+  createdb -h 127.0.0.1 -p "$RR_DB_VERIFY_PORT" -U postgres realrank_restore
+  pg_restore -h 127.0.0.1 -p "$RR_DB_VERIFY_PORT" -U postgres --exit-on-error -d realrank_restore "$RR_DB_VERIFY_DIR/fixture.dump"
+  RR_DB_VERIFY_NAME=realrank_restore
+  echo "Restored disposable Realrank backup"
+fi
+
+PGHOST=127.0.0.1 PGPORT=$RR_DB_VERIFY_PORT PGUSER=postgres PGDATABASE=$RR_DB_VERIFY_NAME \
   "$RR_REPO_ROOT/db/tests/concurrency.sh"
 
-psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$RR_DB_VERIFY_PORT" -U postgres -d realrank_verify -f "$RR_REPO_ROOT/db/tests/schema_smoke.sql"
+psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$RR_DB_VERIFY_PORT" -U postgres -d "$RR_DB_VERIFY_NAME" -f "$RR_REPO_ROOT/db/tests/schema_smoke.sql"
 
 if [ "${RR_TEST_PAYMENT_DB:-0}" = "1" ]; then
   cd "$RR_REPO_ROOT"
-  APP_ENV=test DATABASE_SSL=false DATABASE_URL="postgresql://postgres@127.0.0.1:$RR_DB_VERIFY_PORT/realrank_verify" \
+  APP_ENV=test DATABASE_SSL=false DATABASE_URL="postgresql://postgres@127.0.0.1:$RR_DB_VERIFY_PORT/$RR_DB_VERIFY_NAME" \
     pnpm exec vitest run --no-file-parallelism tests/unit/payment-status.test.ts tests/unit/support.test.ts tests/unit/portfolio-review.test.ts tests/unit/entity-review.test.ts tests/unit/payment-review.test.ts tests/unit/city-review.test.ts tests/unit/team-review.test.ts tests/unit/payment-reversal.test.ts tests/unit/profile-social.test.ts
 fi
