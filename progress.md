@@ -12,7 +12,7 @@
 
 - Use the existing branch above and its [staging Preview](https://realrank-git-codex-milestone-2-o-060731-mohitpandeyins-projects.vercel.app). The earlier staging.realrank.in deployment may track a different branch.
 - Read AGENTS.md, this file, and the relevant feature documentation. Consult the approved wireframes only for the current slice.
-- Latest successful staging application deployment: `fd3a9ef` contains Payments, Cities, Team and initial launch gates. Entities and staff portfolio review already passed browser acceptance.
+- Latest successful staging application deployment: `98565f2` contains Payments, Cities, Team and initial launch gates. Entities and staff portfolio review already passed browser acceptance.
 - Staff portfolio review has passed staging acceptance. The synthetic `Staging QA — Portfolio review` item is published on [Test Realty](https://realrank-git-codex-milestone-2-o-060731-mohitpandeyins-projects.vercel.app/entity/test-realty-24585a5f), including its existing photo.
 - Next task: complete one authenticated staging staff acceptance session. Payments: search a Test Realty Test Mode capture, confirm allocations and signed gateway evidence, record reconciliation/escalation with reason, verify history and unchanged monetary state. Do not execute a gateway refund. Cities: use a synthetic or unused staging city, review/block and return it to its previous catalogue status, verify search/eligibility and preserved publication. Team: inspect the current admin and pending/disabled accounts, exercise lifecycle only using a disposable staging test account; never disable the bootstrap administrator. Staff authenticator confirmation is required.
 - Migrations 0016, 0017 and 0018 are applied on staging; do not reapply. Fresh and upgrade suites passed locally.
@@ -271,3 +271,5 @@
 - Vercel reported successful staging Preview deployment of fd3a9ef, including Cities, Team lifecycle and launch gates. The remaining authenticated browser acceptance is pending staff MFA.
 
 - Staging robots.txt returned Disallow: /, Test Realty public profile and portfolio image still loaded, and noindex/nofollow was present. Browser verification found a localhost canonical URL because APP_URL was unset in Preview; fixed metadata origin fallback to the Vercel branch URL, with production APP_URL taking priority. Added unit coverage; 21 unit tests, typecheck, production build and bundle scan passed.
+
+- Confirmed 98565f2 deployed successfully and the Test Realty public canonical URL uses the staging branch domain, with noindex/nofollow retained.
