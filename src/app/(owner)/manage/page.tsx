@@ -13,7 +13,7 @@ import { ownerCityChoices } from "@/server/db/queries/owner-cities";
 import { getOwnerPosition } from "@/server/db/queries/owner-position";
 import { ownerPortfolio, portfolioOptions } from "@/server/db/queries/portfolio";
 import { ownerCookie, readOwnerSession } from "@/server/auth/paid-onboarding";
-import { ownerProfiles, profileCategories } from "@/server/db/queries/profiles";
+import { ownerEntityReview, ownerProfiles, profileCategories } from "@/server/db/queries/profiles";
 import { isPaymentToken } from "@/server/payments/session-token";
 
 export const metadata: Metadata = { title: "Manage profile" };
@@ -45,6 +45,7 @@ export default async function ManagePage({
     getOwnerPosition(owner.id, profile.id),
     ownerCityChoices(owner.id, profile.id),
   ]);
+  const review = await ownerEntityReview(owner.id, profile.id);
   return (
     <div className={styles.rrProfile}>
       {profiles.length > 1 && (
@@ -80,6 +81,15 @@ export default async function ManagePage({
           </>
         }
       />
+      {review?.moderation_status === "RESTRICTED" && (
+        <p role="status">Your public listing is suspended. Contact support for assistance.</p>
+      )}
+      {review?.request && (
+        <section aria-label="Profile changes requested">
+          <h2>Latest requested changes</h2>
+          <p>{review.request}</p>
+        </section>
+      )}
       <PortfolioGrid
         items={items}
         entitySlug={profile.slug}

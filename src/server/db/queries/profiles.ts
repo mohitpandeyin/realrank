@@ -92,3 +92,17 @@ export async function saveOwnerProfile(
     return { slug: profile.slug } as const;
   });
 }
+
+// Only owner-facing requests are selected; internal staff notes never leave the admin area.
+export async function ownerEntityReview(ownerId: string, entityId: string) {
+  return (
+    (
+      await getDatabase().execute<{ moderation_status: string; request: string | null }>(sql`
+    SELECT e.moderation_status,
+      (SELECT a.reason FROM entity_review_activity a WHERE a.entity_id = e.id AND a.action = 'REQUEST_CHANGES'
+        ORDER BY a.created_at DESC, a.id DESC LIMIT 1) AS request
+    FROM entities e WHERE e.id = ${entityId}::uuid AND e.owner_account_id = ${ownerId}::uuid
+  `)
+    ).rows[0] ?? null
+  );
+}

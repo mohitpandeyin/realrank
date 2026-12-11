@@ -6,7 +6,7 @@
 
 **Current milestone:** Milestone 5 — Admin operations
 
-**Current slice:** Staff portfolio review and publishing complete; next slice: admin Entities
+**Current slice:** Admin Entities implemented; local and staging SQL validation passed; deployment/browser acceptance pending
 
 ## Resume here
 
@@ -14,7 +14,8 @@
 - Read AGENTS.md, this file, and the relevant feature documentation. Consult the approved wireframes only for the current slice.
 - Latest verified deployment: Vercel Preview `55478ae` contains the staff review feature from `187c702`; live staff moderation passed on 11 December 2026.
 - Staff portfolio review has passed staging acceptance. The synthetic `Staging QA — Portfolio review` item is published on [Test Realty](https://realrank-git-codex-milestone-2-o-060731-mohitpandeyins-projects.vercel.app/entity/test-realty-24585a5f), including its existing photo.
-- Next task: implement and validate admin Entities list/detail and applicable audited moderation actions, then admin Payments, Cities, staff/team lifecycle and audit checks. These resource routes currently include placeholders. Continue launch hardening per the [blueprint](docs/final-implementation-blueprint.md#milestone-5--admin-operations). Review existing routes, data model, role policy and approved admin wireframes before implementing each slice.
+- Next task: validate admin Entities on staging using the existing synthetic Test Realty fixture. Check search/detail, internal note, owner change request, suspension and restoration, including public removal/restoration and unchanged Rank. Migration 0015 is already applied. Local PostgreSQL fresh and upgrade checks passed. Use a local Codex thread for repository, database and Git tasks; the previous Work thread could edit files but could not start PostgreSQL or write the Git index.
+- After Entities acceptance, continue admin Payments, Cities, staff/team lifecycle and audit checks, then launch hardening per the [blueprint](docs/final-implementation-blueprint.md#milestone-5--admin-operations). Review existing routes, data model, role policy and approved admin wireframes before implementing each slice.
 - Keep work scoped to one end-to-end slice, use targeted tests while editing, run release checks before publishing, and record deployment and verification results here. A fresh chat can resume from this section without repeating the full conversation.
 
 ## Completed
@@ -220,3 +221,18 @@
   - The owner edited the description to identify it explicitly as a staging-only test listing and re-submitted it. The review queue displayed the corrected text and existing photo.
   - Approving with the photo selected showed the success status and emptied the queue. The public profile displayed the project in Portfolio, and its linked detail showed the corrected description. Both public surfaces loaded the same actual 64 × 48 image. The owner profile also reflected the published project.
   - This was a staging browser acceptance test using the existing synthetic fixture. Role denial, audit attribution and stale-submission checks were covered by local PostgreSQL tests. No production data was changed.
+
+
+### Admin Entities — implemented, browser acceptance pending
+
+- Replaced the Entities list/detail placeholders with database-backed records for active reviewers and administrators, search by name, phone, city or entity ID, bounded pagination, masked ownership/contact evidence, categories, active city coverage, read-only Rank total and positions, and audit history. Finance has no standalone entity access; payment-context evidence belongs to the upcoming Payments slice.
+- Added migration 0015 for append-only private entity review activity with actor, reason, transition and timestamp. Notes remain internal; requested changes appear on the owner's private My Profile. Suspension changes only entity moderation to RESTRICTED; restoration is limited to previously suspended published entities. Neither action edits Rank, payment, city slot or portfolio records. Transactions recheck current staff permission and reject stale entity versions.
+- Added database integration coverage for search, pending/finance denial, required reason, private note isolation, owner-scoped requests, stale decisions, public visibility, unchanged Rank/ledger/slots/payments, restore and append-only history.
+- Local Next.js route type generation, TypeScript, targeted ESLint, 19 non-database unit tests, production build and client-bundle scan passed. Nine database-gated tests were skipped in the normal unit run. Disposable PostgreSQL fresh verification failed before migration execution: `initdb: could not create shared memory segment: Operation not permitted`. Fresh/upgrade DB acceptance and staging deployment/browser checks are outstanding. No migration was applied to staging or production and no public fixture was altered.
+
+
+- On 11 December 2026, applied the exact additive migration 0015 in the Supabase SQL editor for realrank-staging after confirming dependencies and the synthetic Test Realty fixture. Verified RLS is enabled, the append-only audit trigger is enabled, and anon/authenticated/service_role have no SELECT/INSERT/UPDATE/DELETE privilege.
+- A rollback-only PostgreSQL transaction on Test Realty verified that suspension removes public city ranks and portfolio visibility, audit updates are rejected, restoration restores rank visibility, and the Rank total plus contribution, city slot and payment counts stay unchanged. Independent post-rollback query confirmed PUBLISHED/APPROVED, ₹2,010 credit, four ranked cities and zero entity review audit rows. This validates SQL invariants, not the complete application integration suite.
+- Deployment remains blocked: Git staging failed with Operation not permitted creating .git/index.lock. The local changes are intact. No production migration or fixture change occurred; do not reapply migration 0015 on staging. Application browser acceptance and the disposable PostgreSQL fresh/upgrade suites are still pending.
+
+- Resumed from the original local Codex thread on 11 December. Fresh database verification passed with all 10 database integration tests, including the new entity review test. Upgrade schema verification, TypeScript, targeted ESLint, 19 non-database tests, production build and client-bundle scan also passed. The earlier execution restrictions were specific to the Work thread.
