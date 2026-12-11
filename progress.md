@@ -6,15 +6,15 @@
 
 **Current milestone:** Milestone 5 — Admin operations
 
-**Current slice:** Staff portfolio review and publishing
+**Current slice:** Staff portfolio review and publishing complete; next slice: admin Entities
 
 ## Resume here
 
 - Use the existing branch above and its [staging Preview](https://realrank-git-codex-milestone-2-o-060731-mohitpandeyins-projects.vercel.app). The earlier staging.realrank.in deployment may track a different branch.
 - Read AGENTS.md, this file, and the relevant feature documentation. Consult the approved wireframes only for the current slice.
-- Latest verified deployment: Vercel Preview built successfully from `187c702`.
-- Next validation: sign in to /admin with the approved staging staff account and authenticator, return the existing `Staging QA — Portfolio review` project with a reason, re-submit from Test Realty, approve with its photo, and verify its public listing and detail.
-- Remaining MVP after that: admin entity, payment and city operations, staff/team lifecycle and audit checks; then launch hardening per the [blueprint](docs/final-implementation-blueprint.md#milestone-5--admin-operations). Review the actual existing routes before implementing each slice.
+- Latest verified deployment: Vercel Preview `55478ae` contains the staff review feature from `187c702`; live staff moderation passed on 11 December 2026.
+- Staff portfolio review has passed staging acceptance. The synthetic `Staging QA — Portfolio review` item is published on [Test Realty](https://realrank-git-codex-milestone-2-o-060731-mohitpandeyins-projects.vercel.app/entity/test-realty-24585a5f), including its existing photo.
+- Next task: implement and validate admin Entities list/detail and applicable audited moderation actions, then admin Payments, Cities, staff/team lifecycle and audit checks. These resource routes currently include placeholders. Continue launch hardening per the [blueprint](docs/final-implementation-blueprint.md#milestone-5--admin-operations). Review existing routes, data model, role policy and approved admin wireframes before implementing each slice.
 - Keep work scoped to one end-to-end slice, use targeted tests while editing, run release checks before publishing, and record deployment and verification results here. A fresh chat can resume from this section without repeating the full conversation.
 
 ## Completed
@@ -213,5 +213,10 @@
 - Added reviewer/admin access to the pending portfolio queue at /admin, project details, authenticated private photo previews, mandatory reasons for returns and explicit approval/photo selection.
 - Recorded the staff identity in the append-only review history using migration 0014 and the existing transactional review function. A stale submission cannot be approved or returned after resubmission, and finance staff cannot decide reviews.
 - Applied migration 0014 to the staging database. Verified the audit trigger is enabled and public API execution is revoked.
-- Local PostgreSQL integration tests passed for staff role checks, owner-visible return reasons, stale submissions, public approval with a photo and actor attribution. The existing staging Test Realty draft with an uploaded photo was submitted as Staging QA — Portfolio review. It remains awaiting the live staff workflow check.
-- Typecheck, targeted lint, 19 unit tests, database upgrade verification and the production build passed. Review queue deployment 187c702 succeeded on Vercel. The authenticated staging moderation cycle remains to be completed after staff MFA.
+- Local PostgreSQL integration tests passed for staff role checks, owner-visible return reasons, stale submissions, public approval with a photo and actor attribution. The existing staging Test Realty draft with an uploaded photo was submitted as Staging QA — Portfolio review. It was subsequently returned, corrected, re-submitted and published through the staging UI.
+- Typecheck, targeted lint, 19 unit tests, database upgrade verification and the production build passed. Review queue deployment 187c702 succeeded on Vercel. The following authenticated staging checks passed on Preview 55478ae:
+  - The administrator authenticated with the existing staff account and authenticator, opened the submitted project, and saw the original 64 × 48 photo loaded in the private review UI.
+  - Returning without a reason was blocked. Returning with a reason removed the project from the queue; the owner saw the exact reason and Draft state. The public profile still omitted the item.
+  - The owner edited the description to identify it explicitly as a staging-only test listing and re-submitted it. The review queue displayed the corrected text and existing photo.
+  - Approving with the photo selected showed the success status and emptied the queue. The public profile displayed the project in Portfolio, and its linked detail showed the corrected description. Both public surfaces loaded the same actual 64 × 48 image. The owner profile also reflected the published project.
+  - This was a staging browser acceptance test using the existing synthetic fixture. Role denial, audit attribution and stale-submission checks were covered by local PostgreSQL tests. No production data was changed.
