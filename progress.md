@@ -12,6 +12,7 @@
 
 - Use the existing branch above and its [staging Preview](https://realrank-git-codex-milestone-2-o-060731-mohitpandeyins-projects.vercel.app). The earlier staging.realrank.in deployment may track a different branch.
 - Read AGENTS.md, this file, and the relevant feature documentation. Consult the approved wireframes only for the current slice.
+- Latest verified deployment: Vercel Preview built successfully from `187c702`.
 - Next validation: sign in to /admin with the approved staging staff account and authenticator, return the existing `Staging QA — Portfolio review` project with a reason, re-submit from Test Realty, approve with its photo, and verify its public listing and detail.
 - Remaining MVP after that: admin entity, payment and city operations, staff/team lifecycle and audit checks; then launch hardening per the [blueprint](docs/final-implementation-blueprint.md#milestone-5--admin-operations). Review the actual existing routes before implementing each slice.
 - Keep work scoped to one end-to-end slice, use targeted tests while editing, run release checks before publishing, and record deployment and verification results here. A fresh chat can resume from this section without repeating the full conversation.
@@ -213,3 +214,4 @@
 - Recorded the staff identity in the append-only review history using migration 0014 and the existing transactional review function. A stale submission cannot be approved or returned after resubmission, and finance staff cannot decide reviews.
 - Applied migration 0014 to the staging database. Verified the audit trigger is enabled and public API execution is revoked.
 - Local PostgreSQL integration tests passed for staff role checks, owner-visible return reasons, stale submissions, public approval with a photo and actor attribution. The existing staging Test Realty draft with an uploaded photo was submitted as Staging QA — Portfolio review. It remains awaiting the live staff workflow check.
+- Typecheck, targeted lint, 19 unit tests, database upgrade verification and the production build passed. Review queue deployment 187c702 succeeded on Vercel. The authenticated staging moderation cycle remains to be completed after staff MFA.
