@@ -1,12 +1,12 @@
 # Realrank implementation progress
 
-**Last updated:** 11 December 2026
+**Last updated:** 12 December 2026
 
 **Current branch:** `codex/milestone-2-owner-profile`
 
 **Current milestone:** Milestone 5 — Admin operations
 
-**Current slice:** Admin Entities deployed; authenticated staging browser acceptance pending
+**Current slice:** Admin Payments validated and migration applied; staging browser acceptance pending
 
 ## Resume here
 
@@ -14,7 +14,7 @@
 - Read AGENTS.md, this file, and the relevant feature documentation. Consult the approved wireframes only for the current slice.
 - Latest successful application deployment: Vercel Preview `c69e6cd` contains the Admin Entities slice. Staff portfolio moderation passed earlier on Preview `55478ae`.
 - Staff portfolio review has passed staging acceptance. The synthetic `Staging QA — Portfolio review` item is published on [Test Realty](https://realrank-git-codex-milestone-2-o-060731-mohitpandeyins-projects.vercel.app/entity/test-realty-24585a5f), including its existing photo.
-- Next task: validate admin Entities on staging using the existing synthetic Test Realty fixture. Check search/detail, internal note, owner change request, suspension and restoration, including public removal/restoration and unchanged Rank. Migration 0015 is already applied. Local PostgreSQL fresh and upgrade checks passed. Use a local Codex thread for repository, database and Git tasks; the previous Work thread could edit files but could not start PostgreSQL or write the Git index.
+- Next task: finish Admin Payments authenticated staging browser acceptance on the existing branch. Migration 0016 is already applied. Local fresh and upgrade verification passed; verify search/detail, allocation and gateway evidence, and an audited reconciliation decision on a Test Mode fixture. Do not execute a gateway refund.
 - After Entities acceptance, continue admin Payments, Cities, staff/team lifecycle and audit checks, then launch hardening per the [blueprint](docs/final-implementation-blueprint.md#milestone-5--admin-operations). Review existing routes, data model, role policy and approved admin wireframes before implementing each slice.
 - Keep work scoped to one end-to-end slice, use targeted tests while editing, run release checks before publishing, and record deployment and verification results here. A fresh chat can resume from this section without repeating the full conversation.
 
@@ -238,3 +238,17 @@
 - Resumed from the original local Codex thread on 11 December. Fresh database verification passed with all 10 database integration tests, including the new entity review test. Upgrade schema verification, TypeScript, targeted ESLint, 19 non-database tests, production build and client-bundle scan also passed. The earlier execution restrictions were specific to the Work thread.
 
 - Committed the recovered entity management work as c69e6cd and pushed the existing branch. Vercel reported successful Preview deployment. The next thread should begin with authenticated staging browser acceptance and then move to Payments.
+
+- On 12 December 2026, authenticated staging browser acceptance passed on Preview c69e6cd: exact-ID search, details, audited internal note and owner change request, suspension (public profile returned not found and all four ranks disappeared), restoration (public profile and published portfolio returned), and unchanged ₹2,010 Rank total and four #1 positions. The signed-in owner saw only the change request, not the internal note. Only the synthetic Test Realty fixture was changed; it was restored to PUBLISHED/APPROVED. Four staging QA audit entries remain intentionally.
+
+
+### Admin Payments — implemented locally; verification pending
+
+- Replaced Payments placeholders with Finance/Administrator-only searchable and paginated records, captured versus quoted amounts, gateway and checkout references, allocation evidence, net Rank credit, paid slot evidence and the latest matching webhook events (without exposing raw payloads).
+- Added migration 0016 for private append-only payment review decisions, including reconciliation, escalation and refund review requests. Server transactions recheck active finance/admin permissions, lock the payment, reject stale payment/audit versions and duplicate refund requests. Refund review is an internal request only; no payment, gateway, allocation or Rank mutations. Provider-confirmed refund/reversal execution remains a launch-hardening dependency and must follow approved policy.
+- Added a PostgreSQL integration test for search, permission denial, mandatory evidence, concurrent decisions, refund request deduplication, immutable history and unchanged financial evidence; included it in the database verification script.
+- Type generation, TypeScript, targeted ESLint, 19 non-database tests, production build and client-bundle scan passed. Ten database-gated tests were skipped in the ordinary test run. The fresh database suite failed before executing migrations because this thread cannot create PostgreSQL shared memory (`shmget: Operation not permitted`); upgrade and staging verification remain outstanding. Migration 0016 has not been applied and the changes have not been deployed. Existing staging data remains unchanged apart from the documented Entities QA audit.
+
+- Resumed in the same thread at 02:16 IST on 12 December. Local PostgreSQL is still blocked by the shared-memory restriction. Used the authenticated Supabase SQL Editor for the realrank-staging project as an independent check: migration 0015 and the audit trigger exist, migration 0016 was absent, and the Test Realty fixture has three payment records. Executed migration 0016's DDL and a reconciliation audit insert inside a rollback-only transaction. Confirmed denial of direct API-role privileges, audit update rejection, and unchanged payment/refund status and entity Rank credit. PostgreSQL returned rollback_confirmed=true; migration 0016 remains unapplied. Full application database integration and deployment remain pending.
+
+- Resumed in the local Codex thread on 12 December. Fresh database verification passed with all 11 database integration tests, including payment review concurrency, duplicate refund-review prevention and unchanged financial evidence. Upgrade verification, typecheck, targeted lint, 19 non-database tests, production build and bundle security passed. Applied migration 0016 on realrank-staging after the successful tests. Independently verified row-level security, active append-only trigger, denied API-role privileges and an empty audit table.

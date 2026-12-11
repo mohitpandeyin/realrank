@@ -16,6 +16,7 @@ export default async function ProtectedAdminLayout({ children }: { children: Rea
       <nav aria-label="Staff navigation" className={styles.jump}>
         {can(staff.role, "moderation:manage") && <Link href="/admin">Review queue</Link>}
         {can(staff.role, "moderation:manage") && <Link href="/admin/entities">Entities</Link>}
+        {can(staff.role, "payment:reconcile") && <Link href="/admin/payments">Payments</Link>}
         <Link href="/admin/support">Support</Link>
         {staff.role === "administrator" && <Link href="/admin/team">Team</Link>}
         <form action={signOutStaff}>
