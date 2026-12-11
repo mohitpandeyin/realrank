@@ -42,7 +42,8 @@ export default async function AdminPaymentsPage({ searchParams }: PageProps<"/ad
           {records.slice(0, 25).map((e) => (
             <li key={e.id}>
               <small>
-                {e.status} · {e.review ?? "Unreviewed"}
+                {e.status} · {e.review ?? "Unreviewed"}{" "}
+                {e.needs_review && " · Gateway evidence needs review"}
               </small>
               <p>
                 <Link href={`/admin/payments/${e.id}`}>{e.gateway_order_id}</Link>

@@ -43,3 +43,9 @@
     width: calc(100% - (2 * var(--rr-gutter-mobile)));
   }
 }
+
+.rrFoundationInner h2 {
+  margin: var(--rr-space-7) 0 0;
+  font-size: var(--rr-font-size-5);
+  line-height: 1.25;
+}

@@ -17,3 +17,7 @@ export function metadataOrigin(environment: Record<string, string | undefined> =
     ? new URL("https://" + deployment)
     : (configured ?? new URL("http://localhost:3000"));
 }
+
+export function profileCanIndex(profile: { verified: boolean; description: string | null }) {
+  return profile.verified && Boolean(profile.description?.trim());
+}

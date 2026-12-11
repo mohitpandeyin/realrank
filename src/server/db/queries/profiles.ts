@@ -35,6 +35,17 @@ export async function publicProfile(slug: string) {
   return result.rows[0];
 }
 
+export async function indexableProfileSlugs() {
+  return (
+    await getDatabase().execute<{ slug: string; updated: string }>(sql`
+    SELECT e.public_slug AS slug,e.updated_at::text AS updated FROM entities e
+    WHERE ${published} AND e.contact_phone_verified_at IS NOT NULL
+      AND nullif(btrim(e.short_description), '') IS NOT NULL
+    ORDER BY e.public_slug LIMIT 45000
+  `)
+  ).rows;
+}
+
 export async function ownerProfiles(ownerId: string) {
   const result = await getDatabase().execute<Profile>(sql`
     ${fields} WHERE e.owner_account_id = ${ownerId}::uuid

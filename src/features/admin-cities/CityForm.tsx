@@ -21,7 +21,7 @@ export function CityForm({
   return (
     <form className={styles.form} action={submit}>
       <Field id="city-decision" label="Catalogue status">
-        <Select id="city-decision" name="decision" defaultValue={status}>
+        <Select key={updated} id="city-decision" name="decision" defaultValue={status}>
           {active && <option value="AVAILABLE">Available</option>}
           <option value="REVIEW">Needs review</option>
           <option value="BLOCKED">Blocked</option>

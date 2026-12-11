@@ -44,7 +44,7 @@ export function TeamForm({
         label="Role"
         help="Applies to approval, role changes and reactivation."
       >
-        <Select id="staff-role" name="role" defaultValue={role}>
+        <Select key={updated} id="staff-role" name="role" defaultValue={role}>
           <option value="reviewer">Reviewer</option>
           <option value="finance">Finance</option>
           <option value="administrator">Administrator</option>

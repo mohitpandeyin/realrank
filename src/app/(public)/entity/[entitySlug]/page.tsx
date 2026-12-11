@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import { indexingEnabled, metadataOrigin, profileCanIndex } from "@/config/indexing";
 
 import { PublicShell } from "@/components/navigation/Shells";
 import { TrackView, TrackedContact } from "@/features/insights/TrackInsight";
@@ -21,6 +22,8 @@ export async function generateMetadata({ params }: EntityPageProps): Promise<Met
     title: profile.name,
     description: profile.description ?? undefined,
     alternates: { canonical: "/entity/" + profile.slug },
+    robots:
+      indexingEnabled() && profileCanIndex(profile) ? undefined : { index: false, follow: false },
   };
 }
 
@@ -33,8 +36,21 @@ export default async function EntityPage({ params }: EntityPageProps) {
     profile.method === "WHATSAPP"
       ? `https://wa.me/${profile.phone.slice(1)}`
       : `tel:${profile.phone}`;
+  const schema = {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: profile.name,
+    url: new URL("/entity/" + profile.slug, metadataOrigin()).href,
+    description: profile.description ?? undefined,
+  };
   return (
     <PublicShell profile>
+      {profileCanIndex(profile) && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }}
+        />
+      )}
       <div className={styles.rrProfile}>
         {captureEnabled() && <TrackView entityId={profile.id} />}
         <ProfileView

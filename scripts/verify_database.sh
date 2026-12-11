@@ -54,5 +54,5 @@ psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$RR_DB_VERIFY_PORT" -U postgres -d r
 if [ "${RR_TEST_PAYMENT_DB:-0}" = "1" ]; then
   cd "$RR_REPO_ROOT"
   APP_ENV=test DATABASE_SSL=false DATABASE_URL="postgresql://postgres@127.0.0.1:$RR_DB_VERIFY_PORT/realrank_verify" \
-    pnpm exec vitest run --no-file-parallelism tests/unit/payment-status.test.ts tests/unit/support.test.ts tests/unit/portfolio-review.test.ts tests/unit/entity-review.test.ts tests/unit/payment-review.test.ts tests/unit/city-review.test.ts tests/unit/team-review.test.ts
+    pnpm exec vitest run --no-file-parallelism tests/unit/payment-status.test.ts tests/unit/support.test.ts tests/unit/portfolio-review.test.ts tests/unit/entity-review.test.ts tests/unit/payment-review.test.ts tests/unit/city-review.test.ts tests/unit/team-review.test.ts tests/unit/payment-reversal.test.ts
 fi

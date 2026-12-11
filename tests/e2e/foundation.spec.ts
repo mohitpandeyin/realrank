@@ -149,3 +149,20 @@ test("onboarding hides details without a checkout session", async ({ page }) => 
   ).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
 });
+
+test("launch policy pages are readable and staging stays out of search", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/how-it-works");
+  await expect(page.getByRole("heading", { name: "How Realrank works" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Build your presence" })).toBeVisible();
+  await page.getByRole("link", { name: "Read the Ranking Policy" }).click();
+  await expect(page.getByRole("heading", { name: "How positions are calculated" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
+  const robots = await request.get("/robots.txt");
+  expect(await robots.text()).toContain("Disallow: /");
+  const sitemap = await request.get("/sitemap.xml");
+  expect(sitemap.ok()).toBe(true);
+  expect(await sitemap.text()).not.toContain("<loc>");
+});

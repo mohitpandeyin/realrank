@@ -75,7 +75,11 @@ export default async function AdminPaymentPage({ params }: PageProps<"/admin/pay
                 </p>
                 <p>
                   {e.valid ? "Signature verified" : "Invalid signature"} ·{" "}
-                  {e.processed ? "Processed" : "Not processed"}
+                  {e.needsReview
+                    ? "Needs finance review"
+                    : e.processed
+                      ? "Processed"
+                      : "Not processed"}
                 </p>
               </li>
             ))}

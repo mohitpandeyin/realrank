@@ -4,9 +4,9 @@
 
 **Current branch:** `codex/milestone-2-owner-profile`
 
-**Current milestone:** Milestone 5 — Admin operations / Milestone 6 — Launch hardening started
+**Current milestone:** Milestone 6 — Launch hardening
 
-**Current slice:** Payments, Cities and Team implemented; database migrations applied; staging staff browser acceptance pending
+**Current slice:** Milestone 5 staging acceptance passed; payment reversal evidence, SEO and launch policy pages implemented
 
 ## Resume here
 
@@ -14,9 +14,10 @@
 - Read AGENTS.md, this file, and the relevant feature documentation. Consult the approved wireframes only for the current slice.
 - Latest successful staging application deployment: `98565f2` contains Payments, Cities, Team and initial launch gates. Entities and staff portfolio review already passed browser acceptance.
 - Staff portfolio review has passed staging acceptance. The synthetic `Staging QA — Portfolio review` item is published on [Test Realty](https://realrank-git-codex-milestone-2-o-060731-mohitpandeyins-projects.vercel.app/entity/test-realty-24585a5f), including its existing photo.
-- Next task: complete one authenticated staging staff acceptance session. Payments: search a Test Realty Test Mode capture, confirm allocations and signed gateway evidence, record reconciliation/escalation with reason, verify history and unchanged monetary state. Do not execute a gateway refund. Cities: use a synthetic or unused staging city, review/block and return it to its previous catalogue status, verify search/eligibility and preserved publication. Team: inspect the current admin and pending/disabled accounts, exercise lifecycle only using a disposable staging test account; never disable the bootstrap administrator. Staff authenticator confirmation is required.
-- Migrations 0016, 0017 and 0018 are applied on staging; do not reapply. Fresh and upgrade suites passed locally.
-- Remaining launch gates: provider-confirmed refund/reversal workflow, production credential/configuration review, legal policy approval, secure MFA factor recovery, production index eligibility and sitemap, approved paid city fee, monitoring/backups/restore, full wireframe accessibility and device review, staged rollback and live payment acceptance. Keep live checkout and indexing disabled until explicit launch approval.
+- Milestone 5 accepted: real authenticated staff reviewed an existing Test Mode city-slot payment, temporarily reviewed/blocked/restored Ujjain, and exercised Team lifecycle with an isolated synthetic account. Test Realty still has ₹2,010 Rank and four cities. The QA staff record is disabled and has no Supabase Auth identity. No live gateway refund or production data change occurred.
+- Migrations 0016, 0017 and 0018 are applied on staging; do not reapply. The current launch-hardening changes require no new migration.
+- Next tasks: verify the new launch-hardening deployment, finalize legal/production inputs, complete the remaining financial and launch checks below, and conduct final UI/UX, accessibility and performance review. Keep live checkout and indexing disabled until explicit launch approval.
+- Financial decisions still needed: partial/mixed allocation refunds, refunded paid-slot entitlement/access, and public visibility when all Rank credit is reversed. Full single Rank allocation refunds and confirmed full chargebacks are supported; partial/mixed or conflicting evidence is retained for finance review without guessing an allocation. Configure the Razorpay refund/dispute event subscriptions and verify genuine provider Test Mode delivery before live payment activation.
 - Keep work scoped to one end-to-end slice, use targeted tests while editing, run release checks before publishing, and record deployment and verification results here. A fresh chat can resume from this section without repeating the full conversation.
 
 ## Completed
@@ -243,7 +244,7 @@
 - On 12 December 2026, authenticated staging browser acceptance passed on Preview c69e6cd: exact-ID search, details, audited internal note and owner change request, suspension (public profile returned not found and all four ranks disappeared), restoration (public profile and published portfolio returned), and unchanged ₹2,010 Rank total and four #1 positions. The signed-in owner saw only the change request, not the internal note. Only the synthetic Test Realty fixture was changed; it was restored to PUBLISHED/APPROVED. Four staging QA audit entries remain intentionally.
 
 
-### Admin Payments — implemented locally; verification pending
+### Admin Payments — staging acceptance passed
 
 - Replaced Payments placeholders with Finance/Administrator-only searchable and paginated records, captured versus quoted amounts, gateway and checkout references, allocation evidence, net Rank credit, paid slot evidence and the latest matching webhook events (without exposing raw payloads).
 - Added migration 0016 for private append-only payment review decisions, including reconciliation, escalation and refund review requests. Server transactions recheck active finance/admin permissions, lock the payment, reject stale payment/audit versions and duplicate refund requests. Refund review is an internal request only; no payment, gateway, allocation or Rank mutations. Provider-confirmed refund/reversal execution remains a launch-hardening dependency and must follow approved policy.
@@ -273,3 +274,20 @@
 - Staging robots.txt returned Disallow: /, Test Realty public profile and portfolio image still loaded, and noindex/nofollow was present. Browser verification found a localhost canonical URL because APP_URL was unset in Preview; fixed metadata origin fallback to the Vercel branch URL, with production APP_URL taking priority. Added unit coverage; 21 unit tests, typecheck, production build and bundle scan passed.
 
 - Confirmed 98565f2 deployed successfully and the Test Realty public canonical URL uses the staging branch domain, with noindex/nofollow retained.
+
+### Milestone 5 — final staging acceptance (12 December 2026)
+
+- Payments: an actual Test Mode ₹10 city-slot capture was found by exact gateway order reference. Capture and authorization signatures and processing were verified; allocation showed ₹0 Rank credit and paid slot 4. Reconciliation and escalation recorded two immutable staff audit entries. Refund state remained NONE. No gateway refund was initiated.
+- Cities: Ujjain was located by search and moved AVAILABLE → REVIEW → BLOCKED → AVAILABLE via the authenticated admin UI. The public index remained live with two ranked entities, including Test Realty at #1 and ₹2,010 Rank. New-listing actions were hidden during review/block and returned after restoration. Three audit entries persisted.
+- Team: status filter and self-management protection passed. Created a synthetic pending row at example.invalid with a random UUID verified to have no Auth user, then used the Team UI to request information, approve Finance, change to Reviewer, require a fresh sign-in, disable, reactivate and disable again. Seven audit entries persisted; the fixture remains DISABLED. No actual user account was granted access or modified. Real provider MFA recovery/session revocation was covered by local tests and remains a production procedure.
+- Independently verified staging DB: Rank 201000 paise, four active cities, two payment review entries, Ujjain AVAILABLE/LIVE and three city audit entries, synthetic staff DISABLED and seven team entries.
+- Found and corrected stale city/role selector defaults after staff decisions. React keys now refresh those select controls when the underlying record version changes.
+
+### Milestone 6 — financial evidence and SEO
+
+- Added provider-event processing for signed Razorpay refund.processed and payment.dispute.lost. Exact full single Rank allocation reversal inserts one negative ledger entry and updates payment state atomically, revokes active onboarding sessions, and handles duplicate refund/chargeback notifications and late captures without double-crediting. Uncaptured auto-refunds do not touch Rank. Partial, overlapping, city-slot or mixed allocation reversals are flagged for finance review instead of silently ignored. No gateway refund-creation API is called. Provider event reference: https://razorpay.com/docs/webhooks/refunds/ and https://razorpay.com/docs/webhooks/disputes/.
+- Local fresh database suite passed 14 integration tests, including full refund, duplicate reversal, late capture, full chargeback and partial evidence review. Upgrade/concurrency/schema checks passed. No real refund was sent; provider Test Mode webhook subscription and genuine delivery remain pending.
+- Added gated sitemap and Organization JSON-LD from visible profile data. Preview robots blocks crawling and sitemap is empty. Production profile eligibility requires publication/approval, verified contact and nonblank description; city/category and project pages remain noindex until a supply/content threshold is approved. The initial sitemap bounds profile URLs to 45,000; split sitemap files before exceeding that limit. Legal placeholders remain noindex.
+- Replaced How it works and Ranking Policy placeholders with approved product mechanics and drafted the Refund Policy preview from existing decisions. Legal Terms and Privacy remain pending merchant/legal identity, jurisdiction, contact, retention and final policy review.
+- Desktop/mobile Chromium regression now passed all 28 scenarios, including the launch documentation and empty staging sitemap.
+- Remaining production gates: business/legal details and reviewed Terms/Privacy/Refund policy; exact financial rules noted above; live Razorpay/MSG91/R2/PostHog configuration, approved paid-city fee, production DB backup and restore rehearsal, monitoring and alerting, role/factor recovery, production city/category/project indexing thresholds, final wireframe parity and accessibility/performance audit, production rollback drill and explicit go-live approval.

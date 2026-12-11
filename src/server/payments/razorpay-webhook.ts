@@ -4,6 +4,8 @@ import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 
+import { isReversalEvent, processReversalEvent } from "./razorpay-reversals";
+
 import { getDatabase } from "@/server/db/client";
 
 export const razorpayWebhookSchema = z.object({
@@ -28,7 +30,7 @@ const capturedPaymentSchema = z.object({
 });
 
 type WebhookResult = Readonly<{
-  status: "processed" | "duplicate" | "ignored";
+  status: "processed" | "duplicate" | "ignored" | "review";
 }>;
 
 type EventRow = { id: string; processed_at: Date | string | null };
@@ -86,6 +88,15 @@ export async function processRazorpayWebhook(
   const envelope = razorpayWebhookSchema.parse(payload);
   const eventRecord = await registerEvent(eventId, envelope.event, payload);
   if (eventRecord.processed_at) return { status: "duplicate" };
+
+  if (isReversalEvent(envelope.event)) {
+    try {
+      return await processReversalEvent(eventRecord.id, envelope.event, payload);
+    } catch (error) {
+      await markEventError(eventRecord.id, error);
+      throw error;
+    }
+  }
 
   if (envelope.event !== "payment.captured") {
     await getDatabase().execute(sql`
@@ -155,7 +166,11 @@ export async function processRazorpayWebhook(
       if (BigInt(captured.amount) !== BigInt(payment.amount_paise)) {
         throw new Error("Captured amount does not match the internal order.");
       }
-      if (payment.payment_status === "CAPTURED") {
+      if (
+        ["CAPTURED", "REFUNDED", "PARTIALLY_REFUNDED", "CHARGEBACK"].includes(
+          payment.payment_status,
+        )
+      ) {
         if (payment.gateway_payment_id !== captured.id) {
           throw new Error("Captured order is already linked to a different payment.");
         }

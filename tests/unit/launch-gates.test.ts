@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { indexingEnabled, metadataOrigin } from "@/config/indexing";
+import { indexingEnabled, metadataOrigin, profileCanIndex } from "@/config/indexing";
 import { checkoutModeAllowed } from "@/server/payments/razorpay";
 
 it("keeps staging out of search and live payment mode", () => {
@@ -37,4 +37,10 @@ it("uses the branch origin for Preview when APP_URL is unset or localhost", () =
     }).origin,
   ).toBe("https://realrank.in");
   expect(metadataOrigin({}).origin).toBe("http://localhost:3000");
+});
+
+it("requires verified public contact and a useful description for profile indexing", () => {
+  expect(profileCanIndex({ verified: false, description: "A description" })).toBe(false);
+  expect(profileCanIndex({ verified: true, description: "  " })).toBe(false);
+  expect(profileCanIndex({ verified: true, description: "A description" })).toBe(true);
 });
