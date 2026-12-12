@@ -5,7 +5,7 @@ Status: staging-validated application procedures; production provider settings, 
 ## Release checklist
 
 1. Identify the target environment, Git commit, previous healthy deployment, and applied migration versions. Use an isolated test database, provider accounts and credentials for Preview.
-2. Run `pnpm validate` and `pnpm test:e2e`. Review CI, dependency alerts and any unresolved regressions. Do not use development fixtures against hosted production data.
+2. Run `pnpm validate` followed by `pnpm test:e2e:seeded`. Review CI, dependency alerts and any unresolved regressions. Do not use development fixtures against hosted production data.
 3. Verify a recoverable backup before applying any high-risk migration. Apply ordered, additive SQL migrations before deploying code that needs them. Do not edit already-applied migrations.
 4. On Preview, verify the public homepage/profile, owner sign-in and editing, photo upload/publishing, staff sign-in with MFA, and protected support attachment. Exercise checkout, webhook delivery/replay and Rank reconciliation with test payments only.
 5. For production, confirm legal and financial sign-off, approved city-slot fee, distinct provider credentials, canonical domain, backup/recovery targets, monitoring and on-call ownership. Keep `RAZORPAY_LIVE_ENABLED=false` and `REALRANK_INDEXING_ENABLED=false` until separately approved.

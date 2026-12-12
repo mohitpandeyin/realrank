@@ -50,6 +50,8 @@ Both modes also run concurrent Rank-contribution and category-cap checks against
 
 Use `pnpm db:verify:backup` to rehearse a custom-format dump and restore into a separate disposable database, followed by the same smoke and concurrency checks. Use `RR_TEST_PAYMENT_DB=1 pnpm db:verify` for the application database integration suite. Both are included in `pnpm validate`. No real customer data is required.
 
+After `pnpm build`, use `pnpm test:e2e:seeded` for the production-build browser suite on a disposable database. The browser runner overrides provider settings with synthetic test values.
+
 See the [release and incident runbook](../docs/release-operations.md) for hosted recovery and rollout requirements.
 
 Application migrations should eventually be generated and tracked by Drizzle, but these SQL files remain the authoritative pre-build schema contract. Do not let an ORM silently weaken database checks or replace the immutable payment/Rank ledgers with mutable totals.
