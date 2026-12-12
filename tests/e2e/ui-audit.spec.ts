@@ -57,3 +57,69 @@ test("missing pages retain a real 404 with recovery", async ({ page, request }) 
   ).toBeVisible();
   await expect(page.getByRole("link", { name: "Return to Realrank" })).toBeVisible();
 });
+
+test("seeded owner profile and project match the shared responsive flow", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  test.skip(process.env.RR_E2E_SEEDED !== "1", "Requires the disposable database");
+  test.setTimeout(60_000);
+  const connection = process.env.DATABASE_URL;
+  if (!connection || new URL(connection).hostname !== "127.0.0.1")
+    throw new Error("Only a local test database may be used");
+  const { Client } = await import("pg");
+  const { randomBytes, createHash } = await import("node:crypto");
+  const db = new Client({ connectionString: connection });
+  await db.connect();
+  const token = randomBytes(32).toString("base64url");
+  const hash = createHash("sha256").update(token).digest("hex");
+  const ownerId = "00000000-0000-4000-8000-000000000001";
+  try {
+    await db.query(
+      "INSERT INTO owner_sessions(token_hash,owner_account_id,expires_at) VALUES($1,$2,now()+interval '1 hour')",
+      [hash, ownerId],
+    );
+    await context.addCookies([{ name: "rr_owner", value: token, url: baseURL! }]);
+    for (const width of [320, 375, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/manage?listing=aarambh-realty");
+      await expect(
+        page.getByRole("heading", { name: "Aarambh Realty", exact: true }),
+      ).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
+      for (const trigger of ["Edit profile", "+ Add project", "Account"]) {
+        await page.getByRole("button", { name: trigger, exact: true }).click();
+        const dialog = page.getByRole("dialog");
+        await expect(dialog).toBeVisible();
+        expect(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+        await page.keyboard.press("Escape");
+        await expect(dialog).toHaveCount(0);
+      }
+    }
+    await page.getByRole("link", { name: "Position", exact: true }).click();
+    await expect(page.getByRole("link", { name: "Position", exact: true })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await page.getByRole("link", { name: "Insights", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Insights", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Custom", exact: true }).click();
+    await expect(page.getByLabel("Start date")).toBeVisible();
+    await page.goto("/entity/aarambh-realty/portfolio/aarambh-heights");
+    await expect(page.getByRole("heading", { name: "Configurations", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Share project" })).toBeVisible();
+    await page.goto("/manage?listing=aarambh-realty");
+    await page.getByRole("button", { name: "Account", exact: true }).click();
+    await page.getByRole("button", { name: "Sign out", exact: true }).click();
+    await expect(page).toHaveURL(/\/access$/);
+    expect(
+      (await db.query("SELECT 1 FROM owner_sessions WHERE token_hash=$1", [hash])).rowCount,
+    ).toBe(0);
+  } finally {
+    await db.query("DELETE FROM owner_sessions WHERE token_hash=$1", [hash]);
+    await db.end();
+  }
+});

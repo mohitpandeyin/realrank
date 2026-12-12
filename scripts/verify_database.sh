@@ -65,3 +65,17 @@ if [ "${RR_TEST_PAYMENT_DB:-0}" = "1" ]; then
   APP_ENV=test DATABASE_SSL=false DATABASE_URL="postgresql://postgres@127.0.0.1:$RR_DB_VERIFY_PORT/$RR_DB_VERIFY_NAME" \
     pnpm exec vitest run --no-file-parallelism tests/unit/payment-status.test.ts tests/unit/support.test.ts tests/unit/portfolio-review.test.ts tests/unit/entity-review.test.ts tests/unit/payment-review.test.ts tests/unit/city-review.test.ts tests/unit/team-review.test.ts tests/unit/payment-reversal.test.ts tests/unit/profile-social.test.ts
 fi
+
+# A production-build browser suite against the same disposable database. All
+# external provider settings are isolated and no real credentials are loaded.
+if [ "${RR_TEST_E2E_DB:-0}" = "1" ]; then
+  cd "$RR_REPO_ROOT"
+  APP_ENV=test DATABASE_SSL=false DATABASE_URL="postgresql://postgres@127.0.0.1:$RR_DB_VERIFY_PORT/$RR_DB_VERIFY_NAME" \
+    RR_E2E_SEEDED=1 REALRANK_INDEXING_ENABLED=false RAZORPAY_LIVE_ENABLED=false \
+    RAZORPAY_KEY_ID=rzp_test_ui_fixture RAZORPAY_KEY_SECRET=ui-fixture RAZORPAY_WEBHOOK_SECRET=ui-fixture \
+    MSG91_WIDGET_ID=ui-fixture MSG91_AUTH_KEY=ui-fixture \
+    STAFF_SUPABASE_URL=https://ui-fixture.supabase.co STAFF_SUPABASE_PUBLISHABLE_KEY=ui-fixture \
+    POSTHOG_QUERY_KEY='' POSTHOG_PROJECT_TOKEN='' POSTHOG_ENABLE_TEST_CAPTURE=false \
+    R2_ACCOUNT_ID='' R2_PORTFOLIO_BUCKET='' R2_ACCESS_KEY_ID='' R2_SECRET_ACCESS_KEY='' \
+    pnpm exec playwright test
+fi

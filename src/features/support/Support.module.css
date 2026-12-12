@@ -246,3 +246,24 @@
     gap: var(--rr-space-2);
   }
 }
+
+/* Long staff emails, order references and case notes must not size the grid. */
+.staffShell .page,
+.staffShell .page header,
+.staffShell .page .section,
+.staffShell .form {
+  grid-template-columns: minmax(0, 1fr);
+}
+.staffShell .page > *,
+.staffShell .page h1 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 680px) {
+  .staffNav > div {
+    display: contents;
+  }
+  .staffNav form {
+    margin: 0;
+  }
+}

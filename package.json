@@ -18,6 +18,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "test:e2e:seeded": "RR_TEST_E2E_DB=1 ./scripts/verify_database.sh",
     "security:client-bundle": "./scripts/verify_client_bundle.sh",
     "db:verify": "./scripts/verify_database.sh",
     "db:verify:upgrade": "RR_DB_VERIFY_MODE=upgrade ./scripts/verify_database.sh",

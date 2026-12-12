@@ -1,7 +1,9 @@
 import { expect, test } from "@playwright/test";
 
+const discoveryPath = process.env.RR_E2E_SEEDED === "1" ? "/indore" : "/";
+
 test("home foundation renders without horizontal overflow", async ({ page }) => {
-  await page.goto("/");
+  await page.goto(discoveryPath);
 
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
     "The Real Estate Discovery Index",
@@ -15,7 +17,7 @@ test("home foundation renders without horizontal overflow", async ({ page }) => 
 });
 
 test("discovery filters stay stable and expose their selected state", async ({ page }) => {
-  await page.goto("/");
+  await page.goto(discoveryPath);
 
   const filters = page.locator('[aria-label="Filter the Realrank Index by category"]');
   await expect(filters.getByRole("link", { name: "All" })).toHaveAttribute("aria-current", "page");
@@ -27,7 +29,7 @@ test("discovery filters stay stable and expose their selected state", async ({ p
   ]);
 
   await filters.getByRole("link", { name: "Commercial" }).click();
-  await expect(page).toHaveURL(/category=commercial/);
+  await expect(page).toHaveURL(/(?:category=|category\/)commercial/);
   await expect(
     page
       .locator('[aria-label="Filter the Realrank Index by category"]')
@@ -36,7 +38,7 @@ test("discovery filters stay stable and expose their selected state", async ({ p
 });
 
 test("floating listing action appears only after the hero", async ({ page }) => {
-  await page.goto("/");
+  await page.goto(discoveryPath);
 
   const floatingAction = page.getByTestId("floating-list-entity");
   await expect(floatingAction).toHaveAttribute("aria-hidden", "true");
@@ -52,7 +54,7 @@ test("floating listing action appears only after the hero", async ({ page }) => 
 });
 
 test("listing amount accepts free entry and buttons step to adjacent tens", async ({ page }) => {
-  await page.goto("/?amount=151#rr-entry-form");
+  await page.goto(discoveryPath + "?amount=151#rr-entry-form");
 
   const hero = page.locator("#rr-discovery-hero");
   const amount = hero.getByLabel("Rank Amount, minimum 10 rupees");
@@ -66,7 +68,7 @@ test("listing amount accepts free entry and buttons step to adjacent tens", asyn
 });
 
 test("listing entry reports server validation without reaching checkout", async ({ page }) => {
-  await page.goto("/#rr-entry-form");
+  await page.goto(discoveryPath + "#rr-entry-form");
 
   const hero = page.locator("#rr-discovery-hero");
   await hero.getByLabel("Entity name").fill("A");

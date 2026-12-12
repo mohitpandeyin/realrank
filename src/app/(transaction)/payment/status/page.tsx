@@ -58,7 +58,7 @@ export default async function PaymentStatusPage({ searchParams }: PageProps<"/pa
       ? "The payment status has changed. Contact support with your order number for details."
       : closed
         ? "If money was deducted, contact support with your order number before trying again."
-        : "We’re waiting for Razorpay to confirm the payment. If you paid, please don’t pay again.";
+        : "We’re waiting for Razorpay to confirm your payment.";
 
   return (
     <section className={`${styles.rrPayment} ${styles.rrStatusCard}`}>
