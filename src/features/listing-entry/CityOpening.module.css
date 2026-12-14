@@ -56,3 +56,92 @@
 .cityPicker small {
   color: var(--rr-color-muted);
 }
+
+.dialog {
+  width: min(calc(100% - 28px), 500px);
+  max-height: min(90dvh, 720px);
+  overflow-y: auto;
+  padding: 24px;
+  box-shadow: var(--rr-shadow-soft);
+}
+.dialog::backdrop {
+  background: rgb(32 32 30 / 38%);
+  backdrop-filter: blur(3px);
+}
+.heading h2 {
+  font-size: 23px;
+  letter-spacing: -0.04em;
+}
+.dialog > p {
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 8px 0 0;
+}
+.cityPicker {
+  gap: 5px;
+  margin-bottom: 11px;
+}
+.cityPicker input {
+  min-height: 48px;
+  font-size: 14px;
+}
+.cityResults {
+  display: grid;
+  max-height: 176px;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--rr-color-line);
+  border-radius: 12px;
+  background: var(--rr-color-surface);
+  box-shadow: 0 10px 24px rgb(64 51 44 / 8%);
+}
+.cityResults button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 9px;
+  color: var(--rr-color-text);
+  background: transparent;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.cityResults button:hover {
+  background: var(--rr-color-quiet);
+}
+.cityResults strong {
+  font-weight: 600;
+}
+.cityPicker small {
+  font-size: 11px;
+  line-height: 1.4;
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+@media (max-width: 680px) {
+  .dialog {
+    padding: 20px;
+  }
+}
+.kicker {
+  display: block;
+  color: var(--rr-color-action-strong);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 6px;
+}

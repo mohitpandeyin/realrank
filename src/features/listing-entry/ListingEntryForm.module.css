@@ -1,263 +1,264 @@
 .rrEntry {
-  width: min(100%, 1120px);
-  margin: 32px auto 0;
-  padding: 14px;
-  border: 1px solid var(--rr-color-line);
-  border-radius: var(--rr-radius-4);
-  background: color-mix(in srgb, var(--rr-color-surface) 94%, transparent);
-  box-shadow: var(--rr-shadow-soft);
+  max-width: 1080px;
+  width: 100%;
+  margin: 30px auto 0;
   text-align: left;
 }
-
 .rrEntryGrid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 230px minmax(220px, 0.9fr);
-  align-items: stretch;
+  grid-template-columns: minmax(180px, 1.1fr) minmax(190px, 0.9fr) minmax(210px, 0.8fr) auto;
+  gap: 8px;
+  padding: 7px;
+  border: 1px solid var(--rr-color-line);
+  border-radius: 24px;
+  background: var(--rr-color-surface);
+  box-shadow: var(--rr-shadow-soft);
 }
-
 .rrFieldGroup {
   position: relative;
   display: flex;
   min-width: 0;
-  min-height: 82px;
   flex-direction: column;
   justify-content: center;
-  padding: 8px 16px;
+  padding: 5px 13px 4px;
   border-right: 1px solid var(--rr-color-line);
 }
-
 .rrField {
   width: 100%;
   min-width: 0;
-  height: 44px;
+  min-height: 46px;
   padding: 0;
   border: 0;
   border-radius: 0;
-  outline: 0;
   color: var(--rr-color-text);
   background: transparent;
+  font-size: 13px;
 }
-
 .rrField::placeholder {
   color: var(--rr-color-muted);
 }
-
 .rrField[aria-invalid="true"],
 .rrAmountValue input[aria-invalid="true"] {
   color: var(--rr-color-danger);
 }
-
 .rrAmountGroup {
-  padding-top: 22px;
+  padding-right: 8px;
 }
-
 .rrClaimFirst {
   position: absolute;
-  top: 4px;
-  right: 12px;
+  z-index: 2;
+  right: 0;
+  top: -34px;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   padding: 0;
   border: 0;
   color: var(--rr-color-action-strong);
   background: transparent;
-  font-size: 0.68rem;
+  font-size: 10px;
+  font-weight: 650;
+  white-space: nowrap;
   cursor: pointer;
 }
-
+.rrClaimFirst strong {
+  font-size: 11px;
+}
+.rrClaimArrow {
+  width: 34px;
+  height: 24px;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transform: translateY(10px);
+}
+.rrClaimFirst:hover span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .rrAmountControls {
   display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) 36px;
+  grid-template-columns: 32px minmax(0, 1fr) 32px;
   align-items: center;
-  gap: 4px;
+  min-height: 46px;
 }
-
 .rrAmountControls > button {
-  display: inline-flex;
-  width: 36px;
-  height: 36px;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
   border: 0;
   border-radius: 50%;
   color: var(--rr-color-text);
   background: var(--rr-color-quiet);
   cursor: pointer;
 }
-
+.rrAmountControls > button:hover {
+  background: #e7e3de;
+}
 .rrAmountValue {
-  display: flex;
+  position: relative;
   min-width: 0;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
 }
-
 .rrAmountValue > span {
+  position: absolute;
+  left: 10px;
+  top: 50%;
   color: var(--rr-color-muted);
-  font-size: var(--rr-font-size-2);
+  font-size: 12px;
+  transform: translateY(-50%);
+  pointer-events: none;
 }
-
 .rrAmountValue input {
-  width: min(100%, 110px);
+  width: 100%;
+  height: 34px;
   min-width: 0;
-  padding: 0;
+  padding: 0 5px 0 25px;
   border: 0;
-  outline: 0;
   color: var(--rr-color-text);
   background: transparent;
   font-weight: 700;
   text-align: center;
-  -moz-appearance: textfield;
+  appearance: textfield;
 }
-
 .rrAmountValue input::-webkit-inner-spin-button,
 .rrAmountValue input::-webkit-outer-spin-button {
   margin: 0;
   appearance: none;
 }
-
 .rrSubmit {
   align-self: end;
   display: inline-flex;
-  min-height: 82px;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
+  min-height: 54px;
+  padding: 0 22px;
   border: 0;
-  border-radius: var(--rr-radius-3);
-  color: #fff;
+  border-radius: 17px;
+  color: white;
   background: var(--rr-color-action);
-  font-weight: 680;
+  font-weight: 650;
+  white-space: nowrap;
   cursor: pointer;
 }
-
 .rrSubmit:hover {
   background: var(--rr-color-action-strong);
 }
-
 .rrSubmit:disabled {
   cursor: wait;
   opacity: 0.72;
 }
-
 .rrEntryFooter {
-  display: flex;
-  min-height: 30px;
-  padding: 10px 6px 0;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 20px;
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 0;
   color: var(--rr-color-muted);
-  font-size: var(--rr-font-size-1);
+  font-size: 10px;
+  text-align: center;
 }
-
 .rrEntryFooter p {
   margin: 0;
   line-height: 1.45;
 }
-
 .rrEntryFooter a {
   color: var(--rr-color-text);
-  font-weight: 620;
-  text-underline-offset: 2px;
+  text-decoration: none;
+  font-weight: 600;
 }
-
-.rrFormStatus {
-  max-width: 400px;
-  text-align: right;
+.rrFormStatus:empty {
+  display: none;
 }
-
 .rrQuoteSuccess {
   color: var(--rr-color-success);
 }
-
 .rrFormError,
 .rrFieldError {
   color: var(--rr-color-danger);
 }
-
 .rrFieldError {
   margin-top: 2px;
-  font-size: 0.62rem;
+  font-size: 11px;
   line-height: 1.25;
 }
-
 .rrSrOnly {
   position: absolute;
   width: 1px;
   height: 1px;
-  overflow: hidden;
-  margin: -1px;
   padding: 0;
-  border: 0;
+  margin: -1px;
+  overflow: hidden;
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
+  border: 0;
 }
-
-@media (max-width: 900px) {
+.rrEntryGrid.rrEntryGridCompact {
+  grid-template-columns: minmax(0, 1fr);
+  border: 0;
+  background: none;
+  box-shadow: none;
+  padding: 0;
+  gap: 11px;
+}
+.rrCityForm {
+  margin: 20px 0 0;
+}
+.rrCityForm .rrFieldGroup {
+  border: 1px solid var(--rr-color-line);
+  border-radius: 12px;
+  padding: 0 14px;
+  min-height: 48px;
+}
+.rrCityForm .rrAmountGroup {
+  margin: 0;
+  padding: 0 8px;
+}
+.rrCityForm .rrSubmit {
+  margin: 2px 0 0;
+  width: 100%;
+}
+.rrCityForm .rrEntryFooter {
+  text-align: left;
+}
+@media (max-width: 980px) {
   .rrEntryGrid {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    border-radius: 22px;
   }
-
-  .rrFieldGroup:nth-child(2) {
-    border-right: 0;
-  }
-
-  .rrAmountGroup {
-    border-top: 1px solid var(--rr-color-line);
-  }
-
-  .rrSubmit {
-    min-height: 70px;
-    margin: 8px 0 0 8px;
-  }
-}
-
-@media (max-width: 620px) {
-  .rrEntry {
-    padding: 8px;
-    border-radius: var(--rr-radius-3);
-  }
-
-  .rrEntryGrid {
-    grid-template-columns: 1fr;
-  }
-
-  .rrFieldGroup,
-  .rrFieldGroup:nth-child(2) {
-    min-height: 64px;
-    padding-inline: 12px;
+  .rrFieldGroup {
     border-right: 0;
     border-bottom: 1px solid var(--rr-color-line);
   }
-
   .rrAmountGroup {
-    min-height: 78px;
-    border-top: 0;
+    margin-top: 28px;
   }
-
-  .rrClaimFirst {
-    top: 5px;
-  }
-
   .rrSubmit {
-    min-height: 52px;
-    margin: 8px 0 0;
-  }
-
-  .rrEntryFooter {
-    padding: 10px 6px 4px;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .rrFormStatus {
-    text-align: left;
+    width: 100%;
   }
 }
-
-.rrEntryGrid.rrEntryGridCompact {
-  grid-template-columns: minmax(0, 1fr);
+@media (max-width: 680px) {
+  .rrEntryGrid {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 8px;
+    border-radius: 20px;
+  }
+  .rrFieldGroup {
+    padding: 8px 11px;
+  }
+  .rrField {
+    font-size: 16px;
+  }
+  .rrAmountGroup {
+    margin-top: 30px;
+  }
+  .rrClaimFirst {
+    top: -31px;
+  }
+  .rrSubmit {
+    border-radius: 14px;
+  }
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, CornerDownLeft, Minus, Plus } from "lucide-react";
+import { ArrowRight, Minus, Plus } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useId, useState } from "react";
 
@@ -46,7 +46,7 @@ export function ListingEntryForm({
 
   return (
     <form
-      className={styles.rrEntry}
+      className={`${styles.rrEntry} ${citySlug === null ? styles.rrCityForm : ""}`}
       id={citySlug ? "rr-entry-form" : undefined}
       action={formAction}
       noValidate
@@ -84,7 +84,7 @@ export function ListingEntryForm({
             type="tel"
             inputMode="numeric"
             autoComplete="tel-national"
-            placeholder="10-digit Contact or WhatsApp Number"
+            placeholder="Contact or WhatsApp Number"
             pattern="[6-9][0-9]{9}"
             minLength={10}
             maxLength={10}
@@ -103,10 +103,14 @@ export function ListingEntryForm({
               className={styles.rrClaimFirst}
               type="button"
               onClick={() => setRankAmount(firstPlaceAmountRupees)}
-              aria-label={`${formatRankAmount(firstPlaceAmountRupees)} to claim #1`}
+              aria-label={`${formatRankAmount(firstPlaceAmountRupees)} to claim rank #1`}
             >
-              <CornerDownLeft aria-hidden="true" size={14} />
-              <strong>{formatRankAmount(firstPlaceAmountRupees)}</strong> to claim #1
+              <svg className={styles.rrClaimArrow} viewBox="0 0 34 24" aria-hidden="true">
+                <path d="M31 2C20 3 12 8 7 19M7 19l1-7M7 19l7-3" />
+              </svg>
+              <span>
+                <strong>{formatRankAmount(firstPlaceAmountRupees)}</strong> to claim rank #1
+              </span>
             </button>
           )}
           <div className={styles.rrAmountControls}>

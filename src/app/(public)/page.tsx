@@ -1,80 +1,57 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { indexingEnabled } from "@/config/indexing";
 import { PublicShell } from "@/components/navigation/Shells";
-import { ButtonLink } from "@/components/ui/Button";
-import { FoundationPage } from "@/components/ui/FoundationPage";
-import { CityOpening } from "@/features/listing-entry/CityOpening";
 import { DiscoveryHome } from "@/features/discovery/DiscoveryHome";
-import styles from "@/features/discovery/DiscoveryHome.module.css";
+import { discoveryCityCookie, preferredDiscoveryCity } from "@/features/discovery/city-preference";
 import { initialRankAmount } from "@/features/discovery/rank-amount";
 import { getPublicDiscovery, liveDiscoveryCities } from "@/server/db/queries/public-discovery";
 
 export const dynamic = "force-dynamic";
-
 type HomeProps = {
-  searchParams: Promise<{ amount?: string | string[]; category?: string | string[] }>;
+  searchParams: Promise<{
+    amount?: string | string[];
+    category?: string | string[];
+    page?: string | string[];
+  }>;
 };
 
 export async function generateMetadata({ searchParams }: HomeProps): Promise<Metadata> {
-  const [cities, filters] = await Promise.all([liveDiscoveryCities(), searchParams]);
+  const filters = await searchParams;
   return {
-    title:
-      cities.length > 1
-        ? "Choose a city"
-        : `Real Estate Companies & Marketers in ${cities[0]?.name ?? "Indore"}`,
+    title: "Real Estate Companies & Marketers in Indore",
     alternates: { canonical: "/" },
     robots: !indexingEnabled()
       ? { index: false, follow: false }
-      : filters.category || filters.amount
+      : filters.category || filters.amount || filters.page
         ? { index: false }
         : undefined,
   };
 }
 
 export default async function HomePage({ searchParams }: HomeProps) {
-  const [{ amount, category }, cities] = await Promise.all([searchParams, liveDiscoveryCities()]);
+  const [{ amount, category, page }, cities, jar] = await Promise.all([
+    searchParams,
+    liveDiscoveryCities(),
+    cookies(),
+  ]);
+  const preferred = preferredDiscoveryCity(cities, jar.get(discoveryCityCookie)?.value);
   const requestedFilter = Array.isArray(category) ? category[0] : category;
-  if (cities.length > 1 && (amount || category)) {
-    const city = cities.find(({ slug }) => slug === "indore") ?? cities[0];
+  if (preferred.slug !== "indore" && cities.length > 1) {
     const query = new URLSearchParams();
     if (amount) query.set("amount", initialRankAmount(amount));
     if (requestedFilter) query.set("category", requestedFilter);
-    redirect(`/${city.slug}?${query}`);
+    if (page) query.set("page", Array.isArray(page) ? page[0] : page);
+    redirect(`/${preferred.slug}${query.size ? "?" + query : ""}`);
   }
-  if (cities.length > 1)
-    return (
-      <PublicShell>
-        <FoundationPage
-          eyebrow="Realrank Index"
-          title="Choose your city"
-          description="Explore local real estate companies and marketers."
-        >
-          <ul className={styles.rrLiveCities} aria-label="Live cities">
-            {cities.map(({ slug, name, state }) => (
-              <li key={slug}>
-                <ButtonLink href={`/${slug}`}>
-                  {name}
-                  <small>{state}</small>
-                </ButtonLink>
-              </li>
-            ))}
-          </ul>
-          <CityOpening />
-          <p>
-            Already listed? <ButtonLink href="/access">Login</ButtonLink>
-          </p>
-        </FoundationPage>
-      </PublicShell>
-    );
-  const slug = cities[0]?.slug ?? "indore";
-  const discovery = await getPublicDiscovery(slug, requestedFilter ?? null);
+  const discovery = await getPublicDiscovery(preferred.slug, requestedFilter ?? null);
   return (
-    <PublicShell home city={discovery.city.name}>
+    <PublicShell home currentCity={discovery.city} cities={cities}>
       <DiscoveryHome
         discovery={discovery}
         initialAmountRupees={initialRankAmount(amount)}
-        cityOpening={<CityOpening />}
+        requestedPage={page}
       />
     </PublicShell>
   );

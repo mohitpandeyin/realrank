@@ -6,7 +6,7 @@ Reviewed 12 December 2026 against the approved files in `docs/wireframes/`. The 
 
 | Approved reference | Implemented routes/state | Findings and treatment |
 | --- | --- | --- |
-| `realrank-locked-terracotta.html` | `/`, `/[city]`, `/[city]/category/[categorySlug]`, city search/opening | Existing locked discovery hero, amount control, category filters and ranking cards retained. Mobile navigation previously hid login; restored it. The root city chooser intentionally remains when multiple cities are live. |
+| `realrank-locked-terracotta.html` | `/`, `/[city]`, `/[city]/category/[categorySlug]`, city search/opening | Corrected against the locked mock after user review: the complete Indore homepage is the default, the last live city is remembered via the header selector, and no separate root chooser is shown. Restored the mock’s 64px desktop hero, compact listing entry, sticky filters, ranked group layout and footer. Mobile keeps a Login link. |
 | `realrank-payment-states.html` | `/payment/status` pending, failed, confirmed, reversed, unavailable | Restored central state icon and heading, order reference with copy icon and feedback, automatic check status, warning and parallel actions. No amount echoed on the exception screen. A failed or unclear debit never triggers automatic re-payment. |
 | `realrank-payment-success-otp.html` | `/onboarding`, `/onboarding/verified` | Shared payment banner and shield confirmation retained; rebuilt the phone/code visual hierarchy, single full-width action and parallel completion links. Number remains masked and bound to the paid checkout. |
 | `realrank-owner-access.html` | `/access` | Separated phone entry and code verification, with inline Change, centered code input, resend and Back to index; removed duplicated help except where recovery is needed. |
@@ -29,7 +29,7 @@ Reviewed 12 December 2026 against the approved files in `docs/wireframes/`. The 
 - Insights currently uses an honest per-project contact rate because aggregate clicks also include profile-level actions. The project list links to individual views rather than inventing a per-project scoreboard. Provider data unavailable/empty remains distinct.
 - Staff review and access are separated by permissions and real provider enrollment rather than reproducing the mock's merged demonstration queue or simulated reset flow.
 - No follow/bell feature or fake verification badges added. Realrank's paid-ranking disclosure remains visible.
-- The exact mock font sizes were not copied where they would reduce legibility; application controls retain 44px minimum targets and the existing design tokens.
+- The corrected homepage matches the locked hero typography and spacing closely. Mobile retains Login and form fields use 16px input text to avoid mobile browser zoom. The payment-confirmed status language and real listing data intentionally differ from the sample mock.
 
 ## Validation method
 

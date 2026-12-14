@@ -607,14 +607,14 @@ Notifications should be opt-in, rate-limited and sent through the entity's chose
 
 ## 10. City expansion, routes and discoverability
 
-The brand and hero remain location-neutral. City context is supplied by the city selector and page metadata. Realrank has no All India entity listing, nationwide paid ranking, state index or state paid pool. The root page may later help people select a live city; ranking and category discovery always occur within a city.
+The brand and hero remain location-neutral. City context is supplied by the city selector and page metadata. Realrank has no All India entity listing, nationwide paid ranking, state index or state paid pool. The root opens the remembered live city or defaults to Indore; ranking and category discovery always occur within a city.
 
 ### Rollout
 
 - At launch, `/` directly serves the complete Indore landing page and index. It is self-canonical; do not redirect visitors to `/indore` and do not publish a duplicate `/indore` page yet.
 - Let the first valid paid or included activation open a recognised city immediately. A city does not need five entities to be publicly usable; the five-entity threshold governs search indexation, not product launch. Do not display a fake Coming soon state for a city eligible for self-service opening.
 - Keep the launch city listing scoped to Indore's city ID even though the public page is `/`. Entity discovery-filter records and ranking contributions belong to the entity, not to Indore, and therefore apply when the same entity activates another city.
-- When the second city opens, move the Indore city experience to `/indore`, turn `/` into a compact live-city chooser—not an All India listing—and add the new `/{city}` page in the same fulfilment flow. The routing and canonical switch must be deployment-ready before self-service city activation is enabled; it cannot wait for a later manual release.
+- When additional cities open, retain the complete Indore experience at `/` for first-time and returning users without a valid preference. Remember the last visited live city, and temporarily redirect `/` to that city’s explicit path when it is not Indore. Add live cities to the header selector and publish their own city path in the same fulfilment flow. No root chooser or All India listing.
 - Expand city by city across India without changing the core headline or entity URLs.
 
 ### Canonical city catalogue and self-service opening
@@ -623,7 +623,7 @@ The brand and hero remain location-neutral. City context is supplied by the city
 - Show city and state together in autocomplete; add district or other disambiguation only where names collide. A user must choose a catalogue result. The server revalidates its canonical ID and status at checkout and again on fulfilment, rather than trusting a typed name, hidden field or stale browser response.
 - Keep city validity separate from Realrank publication. `catalog_status` is **AVAILABLE**, **REVIEW**, **BLOCKED** or **RETIRED**; only AVAILABLE cities can enter checkout. `realrank_status` is **UNOPENED**, **LIVE**, **EMPTY** or **SUSPENDED**. A first eligible listing changes an AVAILABLE city's Realrank status from UNOPENED/EMPTY to LIVE. A name absent from the catalogue goes to human review without payment or page creation.
 - Opening a city is idempotent: use unique city identity and slug constraints, atomically upsert the public city state with the first fulfilled listing, and recalculate ranking from captured contributions. Two near-simultaneous buyers can both become listed; no checkout guarantees lasting #1. Delay publication only for a concrete safety or payment issue, and show a clear pending state instead of falsely reporting that the city is live.
-- Once its `realrank_status` is LIVE, include the city in the selector and root chooser. New public city pages start with `noindex` until the content threshold below is met; this avoids a large collection of thin search pages without hiding the service from users.
+- Once its `realrank_status` is LIVE, include the city in the header selector. New public city pages start with `noindex` until the content threshold below is met; this avoids a large collection of thin search pages without hiding the service from users.
 
 ### Launch route structure — Indore only
 
@@ -653,7 +653,7 @@ Examples:
 
 At launch, `/` means the active Indore experience. The custom selector and page content make that context explicit. City-qualified category routes begin with `/indore/` immediately so those URLs will not need to move later. Breadcrumbs on those pages link Indore back to `/` during the single-city phase.
 
-The locked three-field listing form remains on the active city page. The **Add a city** dialog adds one searchable city field for opening a new city. After expansion, the root chooser must establish a city before taking a new entity to that form or checkout; it must not silently publish into a default city.
+The locked three-field listing form remains on the active city page. The **Add a city** dialog adds one searchable city field for opening a new city. After expansion, the visible city selector and launch-status pill establish the active city before checkout; the server validates that exact city.
 
 ### Route structure after the second city launches
 
@@ -665,9 +665,9 @@ The locked three-field listing form remains on the active city page. The **Add a
 /entity/{entity-slug}/portfolio/{item-slug}
 ```
 
-At that transition, `/` becomes a minimal live-city chooser without an aggregated entity index, while the Indore index moves to the new self-canonical `/indore` page. Update navigation, breadcrumbs, canonicals and the XML sitemap together. Do not keep the complete Indore index duplicated on `/`. Indore's existing `/indore/category/...` URLs and all `/entity/...` URLs remain unchanged. Do not create state listing routes.
+After expansion, `/` remains the canonical Indore index when no different live city is remembered. Explicit city paths stay usable, including `/indore` to force Indore; it canonicalizes to `/`. Indore’s existing `/indore/category/...` URLs and all `/entity/...` URLs remain unchanged. Do not create state listing routes.
 
-This is an intentional early-stage content move rather than a redirect: `/` must remain available for the live-city chooser. Because the transition happens while the product is still young, the launch simplicity is worth the later one-page URL change. Entity profiles remain outside city paths because one entity may operate in several cities under one shared Rank total.
+A first-party browser cookie stores only the last visited city slug; stale or unavailable cities are ignored. Selecting a city or visiting its explicit path updates the preference. The personalized home redirect is temporary. Entity profiles remain outside city paths because one entity may operate in several cities under one shared Rank total.
 
 Keep slugs lowercase, descriptive and hyphen-separated. Reserve static words such as `entity`, `faq`, `terms`, `privacy`, `contact` and `ranking-policy` so they cannot be used as city slugs. The words in a route are less important than stability, crawlability and useful page content; do not change canonical routes merely to add more keywords.
 
@@ -676,8 +676,8 @@ Keep slugs lowercase, descriptive and hyphen-separated. Reserve static words suc
 | Page type | Indexing rule |
 |---|---|
 | Home during Indore-only launch | Index as the canonical Indore landing page |
-| Home after multi-city expansion | Index as a useful live-city chooser, without an All India entity list or ordinal rank |
-| Launched city route | Public immediately after a valid first listing; index only when it has enough genuine entities and unique city context; Indore uses `/` until expansion |
+| Home after multi-city expansion | Canonical Indore index without a saved preference; temporary redirect to the remembered non-Indore live city |
+| Launched city route | Public immediately after a valid first listing; index only when it has enough genuine entities and unique city context; Indore uses `/` as its canonical page |
 | Approved city + category | Index only when the combination has enough real supply to be useful |
 | New city with fewer than five genuine entities, or empty city/category | `noindex`; exclude from XML sitemaps until the content threshold is met |
 | Entity profile | Index after publication and minimum content/moderation checks |

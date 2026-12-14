@@ -81,7 +81,7 @@ Route groups organize code and layouts but do not change public URLs.
 
 | Route | Purpose | Access/indexing |
 | --- | --- | --- |
-| `/` | Indore discovery page while only one city is live; live-city chooser after city two opens | Public, indexable |
+| `/` | Complete Indore index by default; temporary redirect to the remembered non-Indore live city | Public, indexable |
 | `/indore/category/[categorySlug]` | Launch city category index | Public, indexable when supply threshold is met |
 | `/[city]` | City index after more than one city is live | Public, indexable subject to city threshold |
 | `/[city]/category/[categorySlug]` | City/category discovery | Public, indexable only with useful unique content |
@@ -130,7 +130,7 @@ Normal same-origin forms should use Server Actions. Do not create API routes mer
 - `/faq` → `/help` with a permanent `308`.
 - `/contact` → `/help?intent=report` with a permanent `308`.
 - During the one-city phase, `/indore` → `/` with a permanent `308`; `/` is self-canonical.
-- When the second city becomes live, `/` becomes the chooser and `/indore` becomes self-canonical in the same cache/sitemap update.
+- After expansion, `/` remains the canonical Indore index for visitors without a different live preference; `/indore` is an explicit city entry with canonical `/`. Remember the last visited live city in a first-party cookie; redirects from `/` to other remembered live cities are temporary.
 - Lowercase URLs and no trailing slash are canonical. Normalize case/trailing slashes with permanent redirects.
 - Retired entity/item/city slugs redirect through explicit slug-history records, never through fuzzy guessing.
 - Unknown cities, categories and slugs return `404`; do not silently redirect to the homepage.
@@ -543,7 +543,7 @@ Allowed properties are stable internal entity/item/city/filter IDs, controlled p
 | Master route list contains `/faq` and `/contact`, while newer decisions use combined Help | `/help` is canonical; `/faq` and `/contact` permanently redirect as defined above. |
 | Older `before-start` paragraph says bottom label **Rank** | Latest decisions, active wireframe and master plan use **Position**. Position is authoritative. |
 | MVP defer list says multiple staff accounts, but admin access/team wireframes support them | Keep multi-staff schema and role model. Bootstrap one administrator first; enable staff requests in the admin milestone. The stale defer line is superseded. |
-| MVP defer list says multi-city launch waits for seeded supply, while newer rules allow first valid listing to open a city | Newer self-service rule wins. A recognized city may go live with one fulfilled entity but remains `noindex` until the content threshold. Root routing switches when city two is live. |
+| MVP defer list says multi-city launch waits for seeded supply, while newer rules allow first valid listing to open a city | Newer self-service rule wins. A recognized city may go live with one fulfilled entity but remains `noindex` until the content threshold. Root retains Indore by default and remembers a different city when the visitor selects or visits it. |
 | Brand kit terracotta is `#C65D2E`, while UI uses `#C4512D` | Both are intentional roles: asset brand colour versus accessible UI action fill. Do not recolour the logo or replace the UI action token. |
 | Brand docs mention a fixed 188×47 box, while the locked CSS uses height-only sizing | CSS uses `height: 47px; width: auto`; intrinsic dimensions reserve aspect ratio without a fixed CSS width. |
 | Stack says Supabase Auth with WhatsApp-primary OTP, but provider capability is not yet proven | Confirm through a provider spike. Keep an adapter boundary and do not force the UX to match an unsupported delivery API. |

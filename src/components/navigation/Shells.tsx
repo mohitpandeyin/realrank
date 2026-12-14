@@ -1,4 +1,5 @@
-import { ChevronDown, MapPin } from "lucide-react";
+import { DiscoveryCityMenu } from "@/features/discovery/DiscoveryCityMenu";
+import type { LiveCityOption } from "@/features/discovery/city-preference";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -14,14 +15,14 @@ export function PublicShell({
   children,
   home = false,
   profile = false,
-  city = "Indore",
-  cityHref = "#realrank-index",
+  currentCity = { slug: "indore", name: "Indore" },
+  cities = [],
   contentReport = false,
 }: ShellProps & {
   home?: boolean;
   profile?: boolean;
-  city?: string;
-  cityHref?: string;
+  currentCity?: LiveCityOption;
+  cities?: LiveCityOption[];
   contentReport?: boolean;
 }) {
   return (
@@ -41,15 +42,7 @@ export function PublicShell({
                 <Link className={styles.rrLoginLink} href="/access">
                   Login
                 </Link>
-                <Link
-                  className={styles.rrCityLink}
-                  href={cityHref}
-                  aria-label={`Current city: ${city}`}
-                >
-                  <MapPin aria-hidden="true" size={17} />
-                  <span>{city}</span>
-                  <ChevronDown aria-hidden="true" size={15} />
-                </Link>
+                <DiscoveryCityMenu current={currentCity} cities={cities} />
               </>
             ) : (
               <>
@@ -67,15 +60,28 @@ export function PublicShell({
         </nav>
       </header>
       <main className={styles.rrMain}>{children}</main>
-      <footer className={styles.rrFooter}>
+      <footer className={`${styles.rrFooter} ${home ? styles.rrDiscoveryFooter : ""}`}>
         <div className={styles.rrFooterInner}>
-          <span>© 2026 Realrank</span>
+          {home ? (
+            <div className={styles.rrDiscoveryFooterBrand}>
+              <strong>Realrank © 2026</strong>
+              <span>Real estate discovery index.</span>
+            </div>
+          ) : (
+            <span>© 2026 Realrank</span>
+          )}
           <nav aria-label="Legal">
+            {home && <Link href="/how-it-works">How it works</Link>}
             <Link href="/ranking-policy">Ranking Policy</Link>
+            {home && <Link href="/help#rr-help-topics">FAQ</Link>}
             <Link href="/terms">Terms</Link>
             <Link href="/privacy">Privacy</Link>
             <Link href="/refund-policy">Refund Policy</Link>
-            <Link href="/help">Support</Link>
+            {home ? (
+              <Link href="/help#rr-report-issue">Contact</Link>
+            ) : (
+              <Link href="/help">Support</Link>
+            )}
           </nav>
         </div>
       </footer>

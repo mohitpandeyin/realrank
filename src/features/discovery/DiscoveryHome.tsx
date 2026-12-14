@@ -10,7 +10,6 @@ import {
   KeyRound,
   Map,
   MessageCircle,
-  MoreHorizontal,
   Phone,
   Sprout,
   Users,
@@ -18,7 +17,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { MoreFilters } from "./MoreFilters";
 
 import { ListingEntryForm } from "@/features/listing-entry/ListingEntryForm.client";
 import type {
@@ -159,9 +158,9 @@ function EntityCard({
           <Link
             className={styles.rrClaim}
             href={`${claimPath}?amount=${claimAmountRupees.toString()}#rr-entry-form`}
-            aria-label={`Claim #${entity.position} in ${citySlug}`}
+            aria-label={`Claim #${entity.position} for ${formatRupees(claimAmountRupees * 100n)} in ${citySlug}`}
           >
-            Claim #{entity.position}
+            Claim #{entity.position} for {formatRupees(claimAmountRupees * 100n)}
           </Link>
         )}
       </div>
@@ -173,27 +172,52 @@ export function DiscoveryHome({
   discovery,
   initialAmountRupees,
   cityPath = "/",
-  cityOpening,
+  requestedPage,
 }: {
   discovery: PublicDiscovery;
   initialAmountRupees: string;
   cityPath?: string;
-  cityOpening?: ReactNode;
+  requestedPage?: string | string[];
 }) {
   const primaryFilters = discovery.filters.filter((filter) => filter.group === "PRIMARY");
   const moreFilters = discovery.filters.filter((filter) => filter.group === "MORE");
   const canonicalFilters = cityPath !== "/";
+  const pageSize = 50;
+  const total = discovery.entities.length;
+  const count = Math.max(1, Math.ceil(total / pageSize));
+  const requested = Number(Array.isArray(requestedPage) ? requestedPage[0] : requestedPage);
+  const page = Number.isSafeInteger(requested) && requested > 0 ? Math.min(requested, count) : 1;
+  const start = (page - 1) * pageSize;
+  const entities = discovery.entities.slice(start, start + pageSize);
+  const group = (rank: number) =>
+    rank <= 3
+      ? { label: "Top 3", range: "Highest Rank totals" }
+      : rank <= 10
+        ? { label: "Top 10", range: "#4–10" }
+        : rank <= 20
+          ? { label: "Top 20", range: "#11–20" }
+          : { label: "All listings", range: `#21–${total}` };
+  function pageHref(num: number) {
+    const path =
+      canonicalFilters && discovery.activeFilterSlug
+        ? `${cityPath}/category/${discovery.activeFilterSlug}`
+        : cityPath;
+    const query = new URLSearchParams();
+    if (!canonicalFilters && discovery.activeFilterSlug)
+      query.set("category", discovery.activeFilterSlug);
+    if (num > 1) query.set("page", String(num));
+    return path + (query.size ? "?" + query : "") + "#realrank-index";
+  }
 
   return (
     <>
       <section className={styles.rrHero} id="rr-discovery-hero">
         <div className={styles.rrLiveStatus}>
           <span aria-hidden="true" />
-          Now live in {discovery.city.name} · Rankings update after confirmed payments
+          Now live in {discovery.city.name} · Rankings update after payment
         </div>
         <h1>
-          The Real Estate <em>Discovery Index</em>
-          <br /> of Companies &amp; Marketers.
+          The Real Estate <em>Discovery&nbsp;Index</em> of Companies &amp; Marketers.
         </h1>
         <p>
           Where real estate companies and marketers claim prime digital visibility across leading
@@ -202,6 +226,7 @@ export function DiscoveryHome({
         </p>
         {discovery.city.acceptingListings ? (
           <ListingEntryForm
+            key={discovery.city.slug + ":" + initialAmountRupees}
             citySlug={discovery.city.slug}
             initialAmountRupees={initialAmountRupees}
             firstPlaceAmountRupees={discovery.firstPlaceAmountRupees}
@@ -214,57 +239,60 @@ export function DiscoveryHome({
       {discovery.city.acceptingListings && <StickyListingAction />}
 
       <section className={styles.rrIndex} id="realrank-index">
-        <div className={styles.rrIndexInner}>
-          <div className={styles.rrIndexHeader}>
-            <div>
-              <h2>Realrank Index</h2>
-              <p>Discover companies and marketers, explore portfolios, and connect directly.</p>
-            </div>
-            <p className={styles.rrRankingDisclosure}>
-              Paid ranking · not a quality score or recommendation
-            </p>
-          </div>
-
-          {cityOpening && <div className={styles.rrCityOpening}>{cityOpening}</div>}
-          <div className={styles.rrFilterRail} aria-label="Filter the Realrank Index by category">
-            <Link
-              className={styles.rrFilter}
-              href={filterHref(null, cityPath, canonicalFilters)}
-              aria-current={discovery.activeFilterSlug === null ? "page" : undefined}
-            >
-              <Grid2X2 aria-hidden="true" size={17} />
-              <span>All</span>
-            </Link>
-            {primaryFilters.map((filter) => (
-              <FilterLink
-                key={filter.code}
-                filter={filter}
-                href={filterHref(filter, cityPath, canonicalFilters)}
-                active={discovery.activeFilterSlug === filter.slug}
-              />
-            ))}
-            <details className={styles.rrMoreFilters}>
-              <summary>
-                <MoreHorizontal aria-hidden="true" size={18} />
-                <span>More</span>
-              </summary>
-              <div className={styles.rrMoreIsland}>
-                <strong>Purpose &amp; specialities</strong>
-                <div>
-                  {moreFilters.map((filter) => (
-                    <FilterLink
-                      key={filter.code}
-                      filter={filter}
-                      href={filterHref(filter, cityPath, canonicalFilters)}
-                      compact
-                      active={discovery.activeFilterSlug === filter.slug}
-                    />
-                  ))}
-                </div>
+        <div className={styles.rrRankingToolbar}>
+          <div className={styles.rrIndexInner}>
+            <div className={styles.rrIndexHeader}>
+              <div>
+                <h2>Realrank Index</h2>
+                <p>
+                  Discover real estate companies and marketers, explore portfolios, and connect
+                  directly.
+                </p>
               </div>
-            </details>
-          </div>
+              <p className={styles.rrRankingDisclosure}>
+                Paid ranking · not a quality score or recommendation
+              </p>
+            </div>
 
+            <div className={styles.rrRankingControls}>
+              <div
+                className={styles.rrFilterRail}
+                aria-label="Filter the Realrank Index by category"
+              >
+                <Link
+                  className={styles.rrFilter}
+                  href={filterHref(null, cityPath, canonicalFilters)}
+                  aria-current={discovery.activeFilterSlug === null ? "page" : undefined}
+                >
+                  <Grid2X2 aria-hidden="true" size={17} />
+                  <span>All</span>
+                </Link>
+                {primaryFilters.map((filter) => (
+                  <FilterLink
+                    key={filter.code}
+                    filter={filter}
+                    href={filterHref(filter, cityPath, canonicalFilters)}
+                    active={discovery.activeFilterSlug === filter.slug}
+                  />
+                ))}
+              </div>
+              <MoreFilters
+                active={moreFilters.some((filter) => filter.slug === discovery.activeFilterSlug)}
+              >
+                {moreFilters.map((filter) => (
+                  <FilterLink
+                    key={filter.code}
+                    filter={filter}
+                    href={filterHref(filter, cityPath, canonicalFilters)}
+                    compact
+                    active={discovery.activeFilterSlug === filter.slug}
+                  />
+                ))}
+              </MoreFilters>
+            </div>
+          </div>
+        </div>
+        <div className={styles.rrIndexInner}>
           <div className={styles.rrRankings} aria-label="Entity rankings">
             {discovery.entities.length === 0 ? (
               <div className={styles.rrEmptyState}>
@@ -276,20 +304,15 @@ export function DiscoveryHome({
                 </span>
               </div>
             ) : (
-              discovery.entities.map((entity, index) => (
+              entities.map((entity, index) => (
                 <div className={styles.rrRankingEntry} key={entity.id}>
-                  {index === 0 ? (
+                  {(index === 0 ||
+                    group(entities[index - 1].position).label !== group(entity.position).label) && (
                     <div className={styles.rrRankGroup}>
-                      <strong>Top 3</strong>
-                      <span>Highest paid positions</span>
+                      <strong>{group(entity.position).label}</strong>
+                      <span>{group(entity.position).range}</span>
                     </div>
-                  ) : null}
-                  {index === 3 ? (
-                    <div className={styles.rrRankGroup}>
-                      <strong>More</strong>
-                      <span>Positions 4 onward</span>
-                    </div>
-                  ) : null}
+                  )}
                   <EntityCard
                     entity={entity}
                     citySlug={discovery.city.slug}
@@ -301,6 +324,43 @@ export function DiscoveryHome({
             )}
           </div>
 
+          <div className={styles.rrPaginationWrap}>
+            <span>
+              {total
+                ? `${start + 1}–${Math.min(start + pageSize, total)} of ${total} entities`
+                : "0 entities"}
+            </span>
+            {count > 1 && (
+              <nav className={styles.rrPagination} aria-label="Rankings pages">
+                {page > 1 ? (
+                  <Link href={pageHref(page - 1)}>Previous</Link>
+                ) : (
+                  <span aria-disabled="true">Previous</span>
+                )}
+                {[
+                  ...new Set(
+                    [1, page - 1, page, page + 1, count].filter((n) => n >= 1 && n <= count),
+                  ),
+                ]
+                  .sort((a, b) => a - b)
+                  .map((n) => (
+                    <Link
+                      key={n}
+                      href={pageHref(n)}
+                      aria-label={`Page ${n}`}
+                      aria-current={n === page ? "page" : undefined}
+                    >
+                      {n}
+                    </Link>
+                  ))}
+                {page < count ? (
+                  <Link href={pageHref(page + 1)}>Next</Link>
+                ) : (
+                  <span aria-disabled="true">Next</span>
+                )}
+              </nav>
+            )}
+          </div>
           <p className={styles.rrIndexNote}>
             Positions are paid and ordered by Rank total—not by quality, reviews, recommendation or
             business verification. <Link href="/ranking-policy">How ranking works</Link>

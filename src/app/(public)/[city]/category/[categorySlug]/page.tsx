@@ -3,9 +3,12 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { PublicShell } from "@/components/navigation/Shells";
 import { DiscoveryHome } from "@/features/discovery/DiscoveryHome";
-import { getPublicDiscovery } from "@/server/db/queries/public-discovery";
+import { getPublicDiscovery, liveDiscoveryCities } from "@/server/db/queries/public-discovery";
 
-type CategoryPageProps = { params: Promise<{ city: string; categorySlug: string }> };
+type CategoryPageProps = {
+  params: Promise<{ city: string; categorySlug: string }>;
+  searchParams: Promise<{ page?: string | string[] }>;
+};
 const getDiscovery = cache(getPublicDiscovery);
 
 async function resolveCategory({ params }: CategoryPageProps) {
@@ -26,13 +29,18 @@ export async function generateMetadata(props: CategoryPageProps): Promise<Metada
 }
 
 export default async function CategoryPage(props: CategoryPageProps) {
-  const { discovery } = await resolveCategory(props);
+  const [{ discovery }, cities, { page }] = await Promise.all([
+    resolveCategory(props),
+    liveDiscoveryCities(),
+    props.searchParams,
+  ]);
   return (
-    <PublicShell home city={discovery.city.name} cityHref="/">
+    <PublicShell home currentCity={discovery.city} cities={cities}>
       <DiscoveryHome
         discovery={discovery}
         cityPath={`/${discovery.city.slug}`}
         initialAmountRupees="10"
+        requestedPage={page}
       />
     </PublicShell>
   );

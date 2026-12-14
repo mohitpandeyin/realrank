@@ -123,3 +123,64 @@ test("seeded owner profile and project match the shared responsive flow", async 
     await db.end();
   }
 });
+
+test("home opens Indore instead of a city chooser and remembers the city", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Discovery");
+  await expect(page.getByRole("button", { name: "Current city: Indore" })).toBeVisible();
+  await page.getByRole("button", { name: "Current city: Indore" }).click();
+  const menu = page.getByRole("menu");
+  await expect(menu.getByRole("menuitem", { name: "Add a city" })).toBeVisible();
+  await menu.getByRole("menuitem", { name: "Add a city" }).click();
+  await expect(page.getByRole("dialog", { name: "Add your city to Realrank" })).toBeVisible();
+  await expect(page.getByRole("searchbox", { name: "Search city or state" })).toBeVisible();
+  if (process.env.RR_E2E_SEEDED === "1") {
+    await page.getByRole("searchbox", { name: "Search city or state" }).fill("Ujjain");
+    await page.getByRole("button", { name: /Ujjain/ }).click();
+    await expect(page.getByRole("searchbox", { name: "Search city or state" })).toHaveValue(
+      "Ujjain",
+    );
+    await expect(page.locator("input[name=citySlug]")).toHaveValue("ujjain");
+  }
+  await page.getByRole("button", { name: "Close city chooser" }).click();
+  await page.getByRole("button", { name: "Current city: Indore" }).click();
+  if (process.env.RR_E2E_SEEDED === "1") {
+    await page.getByRole("menuitem", { name: "Bhopal" }).click();
+    await expect(page.getByRole("button", { name: "Current city: Bhopal" })).toBeVisible();
+    await page.goto("/");
+    await expect(page.getByRole("button", { name: "Current city: Bhopal" })).toBeVisible();
+    await page.getByRole("button", { name: "Current city: Bhopal" }).click();
+    await page.getByRole("menuitem", { name: "Indore" }).click();
+    await expect(page.getByRole("button", { name: "Current city: Indore" })).toBeVisible();
+    await context.addCookies([
+      { name: "rr_discovery_city", value: "unavailable-city", url: baseURL! },
+    ]);
+    await page.goto("/");
+    await expect(page.getByRole("button", { name: "Current city: Indore" })).toBeVisible();
+  }
+});
+
+test("the More category menu is accessible outside the scrolling rail at all widths", async ({
+  page,
+}) => {
+  for (const width of [320, 375, 768, 1440]) {
+    await page.setViewportSize({ width, height: 850 });
+    await page.goto("/");
+    const more = page.getByRole("button", { name: "More filters" });
+    await more.click();
+    const rentals = page.getByRole("link", { name: "Rentals", exact: true });
+    await expect(rentals).toBeVisible();
+    const bounds = await rentals.boundingBox();
+    expect(bounds).not.toBeNull();
+    expect(bounds!.height).toBeGreaterThan(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await page.getByRole("button", { name: "Close more filters" }).click();
+    await expect(rentals).not.toBeVisible();
+  }
+});

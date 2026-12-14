@@ -13,6 +13,7 @@ export function CityPicker({
 }) {
   const id = useId();
   const [search, setSearch] = useState("");
+  const [selected, setSelected] = useState<CatalogCity | null>(null);
   const [result, setResult] = useState<{
     query: string;
     cities: CatalogCity[];
@@ -20,16 +21,16 @@ export function CityPicker({
   }>();
   const query = search.trim();
   const current = result?.query === query ? result : undefined;
-
+  const isSelected = !!selected && value === selected.slug;
   useEffect(() => {
-    if (query.length < 2) return;
+    if (query.length < 2 || isSelected) return;
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       try {
         const response = await fetch(`/api/cities/search?q=${encodeURIComponent(query)}`, {
           signal: controller.signal,
         });
-        if (!response.ok) throw new Error("City lookup failed.");
+        if (!response.ok) throw new Error("City lookup failed");
         const { cities } = (await response.json()) as { cities: CatalogCity[] };
         if (!controller.signal.aborted) setResult({ query, cities });
       } catch {
@@ -40,53 +41,61 @@ export function CityPicker({
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [query]);
-
+  }, [query, isSelected]);
   return (
     <div className={styles.cityPicker}>
-      <label htmlFor={`${id}-search`}>Search city or state</label>
+      <label className={styles.srOnly} htmlFor={id}>
+        Search city or state
+      </label>
       <input
-        id={`${id}-search`}
+        id={id}
         type="search"
         autoComplete="off"
+        placeholder="Search city or state"
         value={search}
         maxLength={80}
         onChange={(event) => {
           setSearch(event.target.value);
+          setSelected(null);
           onSelect("");
         }}
       />
-      {current && current.cities.length > 0 && (
-        <>
-          <label htmlFor={`${id}-city`}>City</label>
-          <select
-            id={`${id}-city`}
-            name="citySlug"
-            value={value}
-            onChange={(event) => onSelect(event.target.value)}
-          >
-            <option value="">Select a city</option>
-            {current.cities.map(({ slug, name, state, district }) => (
-              <option key={slug} value={slug}>
-                {[name, state, district && district !== name ? district : null]
+      <input type="hidden" name="citySlug" value={value} />
+      {!isSelected && current && current.cities.length > 0 && (
+        <div className={styles.cityResults} aria-label="Matching cities">
+          {current.cities.map((city) => (
+            <button
+              type="button"
+              key={city.slug}
+              onClick={() => {
+                setSelected(city);
+                setSearch(city.name);
+                onSelect(city.slug);
+              }}
+            >
+              <strong>{city.name}</strong>
+              <small>
+                {[city.state, city.district !== city.name ? city.district : null]
                   .filter(Boolean)
-                  .join(", ")}
-              </option>
-            ))}
-          </select>
-        </>
+                  .join(" · ")}
+              </small>
+            </button>
+          ))}
+        </div>
       )}
       <small aria-live="polite">
-        {query.length < 2
-          ? "Enter at least two characters."
-          : !current
-            ? "Searching…"
-            : current.failed
-              ? "City search is unavailable. Edit your search to try again."
-              : !current.cities.length
-                ? "No cities found. Try a city or state name."
-                : current.cities.find((city) => city.slug === value)?.status === "LIVE"
-                  ? "This city already has a live index."
+        {isSelected
+          ? selected?.status === "LIVE"
+            ? "This city already has a live index."
+            : selected?.state
+          : query.length < 2
+            ? "Enter at least two characters."
+            : !current
+              ? "Searching…"
+              : current.failed
+                ? "City search is unavailable. Try again."
+                : !current.cities.length
+                  ? "No cities found. Try another city or state."
                   : ""}
       </small>
     </div>

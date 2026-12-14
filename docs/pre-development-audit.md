@@ -119,7 +119,7 @@ The current product decision uses one canonical `/help` page and `/help?intent=r
 
 - `/{city}/category/{category-slug}`: should reuse the discovery/index template with unique metadata, introduction, breadcrumb and selected category state.
 - `/how-it-works`, `/ranking-policy`, `/terms`, `/privacy` and `/refund-policy`: need a shared simple content-page shell and final copy, not unique visual designs.
-- Root live-city chooser after city two launches: needs a minimal template before self-service second-city activation is enabled.
+- Multi-city homepage: superseded on 12 December 2026 by the default-Indore and remembered-city flow using the locked index template.
 - App Router `not-found` and route/global error boundaries: adapt the existing system-state language.
 - Owner/admin route names and guards are documented conceptually but do not yet exist as a single route/access matrix.
 

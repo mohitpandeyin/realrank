@@ -50,8 +50,7 @@
 .rrHeaderActions a,
 .rrFooter a,
 .rrHelpLink,
-.rrIconLink,
-.rrCityLink {
+.rrIconLink {
   color: var(--rr-color-muted);
   text-decoration: none;
 }
@@ -100,11 +99,6 @@
 
 .rrHelpLink {
   padding-inline: var(--rr-space-4);
-}
-
-.rrCityLink {
-  padding-inline: var(--rr-space-4);
-  color: var(--rr-color-text);
 }
 
 .rrIconLink {
@@ -206,15 +200,11 @@
     min-height: 66px;
   }
 
-  .rrHomeHeader .rrHeaderActions > a:not(.rrCityLink):not(.rrLoginLink),
+  .rrHomeHeader .rrHeaderActions > a:not(.rrLoginLink),
   .rrBrowseLink,
   .rrHowLink,
   .rrHelpLink span {
     display: none;
-  }
-
-  .rrCityLink {
-    padding-inline: var(--rr-space-3);
   }
 
   .rrHelpLink {
@@ -310,5 +300,72 @@
 @media (max-width: 680px) {
   .rrAdminMain {
     min-height: calc(100dvh - 66px);
+  }
+}
+
+/* Homepage navigation follows the locked terracotta wireframe. */
+.rrHomeHeader .rrHeaderActions > a {
+  font-size: 12px;
+}
+.rrHomeHeader .rrHeaderActions > a:hover {
+  color: var(--rr-color-text);
+}
+.rrHomeHeader img {
+  height: 47px;
+  width: auto;
+}
+.rrDiscoveryFooter .rrFooterInner {
+  padding-block: 20px;
+  font-size: 10px;
+  gap: 28px;
+}
+.rrDiscoveryFooterBrand {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.rrDiscoveryFooterBrand strong {
+  color: var(--rr-color-text);
+  font-size: 12px;
+  font-weight: 650;
+}
+.rrDiscoveryFooter nav {
+  gap: 7px 18px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+@media (max-width: 680px) {
+  .rrDiscoveryFooter .rrFooterInner {
+    gap: 14px;
+    min-height: 0;
+    padding-block: 24px;
+  }
+  .rrDiscoveryFooterBrand {
+    display: grid;
+    gap: 4px;
+  }
+  .rrDiscoveryFooter nav {
+    justify-content: flex-start;
+    gap: 5px 16px;
+  }
+  .rrDiscoveryFooter a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+  }
+}
+
+@media (max-width: 680px) {
+  /* The approved SVG has unused space after its visible wordmark. */
+  .rrHomeHeader .rrHeaderInner > a:first-child {
+    inline-size: 134px;
+    overflow: hidden;
+  }
+  .rrHomeHeader .rrHeaderActions {
+    min-width: 0;
+  }
+  .rrHomeHeader .rrHeaderActions > button {
+    min-width: 0;
   }
 }
