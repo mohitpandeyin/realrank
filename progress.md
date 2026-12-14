@@ -6,7 +6,7 @@
 
 **Current milestone:** Milestone 6 — Launch hardening
 
-**Current slice:** Milestone 6 — required WhatsApp-first OTP, final quality and operational launch gates
+**Current slice:** Milestone 6 — WhatsApp-first OTP staging acceptance, final quality and operational launch gates
 
 ## Resume here
 
@@ -365,3 +365,5 @@
 
 - User approved a separate ₹0/month MSG91 OTP widget with the ₹0 spending limit unchanged. Created `RealrankStagingWhatsApp` using mobile-only WhatsApp as primary and sole retry channel, six-digit OTP, two resends, 60-second cooldown, 15-minute expiry and India-only allowlist. The dedicated server API widget has provider-side CAPTCHA/Invisible OTP off (API compatibility; application limits unchanged). The existing SMS widget was not edited; no wallet recharge or auto-recharge.
 - MSG91 offers its default WhatsApp authentication template in this widget; selected the default and verified the saved summary. Branded sender eligibility and real delivery remain to be proven. Added `MSG91_WHATSAPP_WIDGET_ID` as a Vercel Preview secret scoped only to `codex/milestone-2-owner-profile`, using the existing server Authkey. Production remains unconfigured. This documentation commit triggers a new Preview deployment for the setting to take effect.
+
+- Preview deployment `884e657` succeeded; both choices rendered at /access. Using the user-authorized staging owner number, a real six-digit WhatsApp OTP arrived through MSG91’s default template and verified successfully into the existing owner dashboard. No production configuration or test payment was needed. The isolated deployment test session was signed out before separately requesting one SMS code; SMS verification is pending user receipt.
