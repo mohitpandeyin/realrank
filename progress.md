@@ -341,3 +341,8 @@
 - Created a portfolio-ready work-in-progress graphic (1536 × 1024 PNG) at `docs/brand/portfolio/realrank-work-in-progress.png`. The device presentation is based on the current development UI; it is a project promotional asset, not evidence of public launch.
 - Validation: static production build, typecheck, lint, formatting, 24 standalone unit tests and all 60 seeded browser regression cases passed. The dedicated teaser test checks 320/375/768/1440px layout, no staging navigation and noindex metadata, plus automated WCAG accessibility scanning.
 - Vercel Preview deployment `c7afb16` succeeded. Opened and visually checked the standalone landing page at `/coming-soon`; the preview renders the approved brand and planned copy. The production domain was not changed.
+
+### 14 December 2026 — Prepare public coming-soon hosting
+
+- Added `scripts/export-coming-soon.mjs` to export the approved pre-rendered teaser as isolated HTML, styles and brand SVG assets. Run `pnpm build && node scripts/export-coming-soon.mjs`; deploy only `out/coming-soon-static/` (or its ZIP), never the full application or environment files. The export is noindex until public launch and has no scripts, services, sessions, or database dependencies. Verified exact copy, styles, logo and no overflow at 320/375/768/1440px.
+- The current Vercel account is Hobby (non-commercial use only). Public business teaser hosting is pending account access/provider selection; recommend Netlify Free with external Spaceship DNS, or Vercel Pro if already approved. Retain existing staging CNAME and all unrelated DNS records; do not transfer nameservers. No production DNS changes made yet.
