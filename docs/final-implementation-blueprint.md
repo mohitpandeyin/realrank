@@ -87,6 +87,7 @@ Route groups organize code and layouts but do not change public URLs.
 | `/[city]/category/[categorySlug]` | City/category discovery | Public, indexable only with useful unique content |
 | `/entity/[entitySlug]` | Canonical public entity profile | Public; index based on publication/moderation quality |
 | `/entity/[entitySlug]/portfolio/[itemSlug]` | Canonical portfolio item for every item kind | Public; thin/unclassified items use `noindex` |
+| `/coming-soon` | Standalone pre-launch teaser; does not replace the discovery homepage | Public preview, deliberately `noindex` |
 | `/help` | Help, FAQs and issue reporting | Public; context changes content but not route family |
 | `/how-it-works` | Concise product explanation | Public, indexable |
 | `/ranking-policy` | Authoritative ranking and disclosure policy | Public, indexable |

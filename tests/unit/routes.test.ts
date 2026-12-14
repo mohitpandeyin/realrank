@@ -23,6 +23,7 @@ describe("canonical route registry", () => {
   it("reserves static route words from city slugs", () => {
     expect(isReservedCitySlug(" Admin ")).toBe(true);
     expect(isReservedCitySlug("indore")).toBe(false);
+    expect(isReservedCitySlug("coming-soon")).toBe(true);
   });
 
   it("keeps the approved permanent redirects", () => {
