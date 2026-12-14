@@ -6,20 +6,23 @@ import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
 import { completeSignIn, sendSignInCode } from "./sign-in-actions";
 import styles from "./OwnerSignIn.module.css";
+import { OtpDeliveryActions } from "./OtpDeliveryActions";
+import { otpChannelName, type OtpChannel } from "./otp-channels";
 
-export function OwnerSignIn() {
+export function OwnerSignIn({ channels }: { channels: OtpChannel[] }) {
   const [phone, setPhone] = useState("");
   const [editing, setEditing] = useState(false);
   const [request, send, sending] = useActionState(sendSignInCode, {});
   const [error, verify, verifying] = useActionState(completeSignIn, "");
-  const showCode = !editing && request.phone === phone;
+  const showCode = !editing && request.phone === phone && request.channel !== undefined;
   const pending = sending || verifying;
 
   return showCode ? (
     <>
       <h1>Enter verification code</h1>
       <p>
-        We’ll send a code by SMS to <strong>+91 ••••••{phone.slice(-4)}</strong>.{" "}
+        Enter the code requested by {otpChannelName(request.channel!)} for{" "}
+        <strong>+91 ••••••{phone.slice(-4)}</strong>.{" "}
         <button
           type="button"
           className={styles.rrTextAction}
@@ -50,9 +53,7 @@ export function OwnerSignIn() {
       </form>
       <form action={send} className={styles.rrRecovery}>
         <input type="hidden" name="phone" value={phone} />
-        <button className={styles.rrTextAction} disabled={pending}>
-          {sending ? "Sending…" : "Resend code"}
-        </button>
+        <OtpDeliveryActions channels={channels} active={request.channel} pending={pending} />
         {request.message && <p role="status">{request.message}</p>}
       </form>
     </>
@@ -76,9 +77,7 @@ export function OwnerSignIn() {
             required
           />
         </Field>
-        <Button type="submit" variant="primary" disabled={pending}>
-          {sending ? "Sending…" : "Send code by SMS"}
-        </Button>
+        <OtpDeliveryActions channels={channels} pending={pending} />
         {!request.phone && request.message && <p role="status">{request.message}</p>}
       </form>
       <p className={styles.rrNewOwner}>

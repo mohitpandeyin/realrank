@@ -80,7 +80,10 @@ export default async function HelpPage({ searchParams }: PageProps<"/help">) {
             </details>
             <details>
               <summary>Phone verification or account access</summary>
-              <p>Use the mobile number linked to your listing to receive a sign-in code by SMS.</p>
+              <p>
+                Use the mobile number linked to your listing to receive a sign-in code via an
+                available delivery option.
+              </p>
               <Link href="/access">Sign in with your mobile number</Link>
             </details>
             <details>

@@ -7,16 +7,22 @@ import { signInCookie, startOwnerSignIn, verifyOwnerSignIn } from "@/server/auth
 import { ownerCookie, revokeOwnerSession } from "@/server/auth/paid-onboarding";
 import { isPaymentToken, makePaymentToken } from "@/server/payments/session-token";
 
+import { isOtpChannel, otpChannelName, type OtpChannel } from "./otp-channels";
+import { otpProviderFor } from "@/server/auth/otp-provider";
+
 const cookieOptions = {
   httpOnly: true,
   sameSite: "lax",
   secure: process.env.NODE_ENV === "production",
 } as const;
 
-type SendState = { message?: string; phone?: string };
+type SendState = { message?: string; phone?: string; channel?: OtpChannel };
 
 export async function sendSignInCode(previous: SendState, formData: FormData): Promise<SendState> {
   const phone = formData.get("phone");
+  const channel = formData.get("channel");
+  if (!isOtpChannel(channel) || !otpProviderFor(channel))
+    return { ...previous, message: "This delivery option is temporarily unavailable." };
   if (typeof phone !== "string" || !/^[6-9]\d{9}$/.test(phone))
     return { message: "Enter a valid 10-digit mobile number." };
   const jar = await cookies();
@@ -24,7 +30,11 @@ export async function sendSignInCode(previous: SendState, formData: FormData): P
   let challengeToken =
     previous.phone === phone && isPaymentToken(existing) ? existing : makePaymentToken();
   try {
-    const token = await startOwnerSignIn(`+91${phone}`);
+    const token = await startOwnerSignIn(
+      `+91${phone}`,
+      channel,
+      isPaymentToken(existing) ? existing : undefined,
+    );
     if (token) challengeToken = token;
   } catch {
     // Return the same response for unknown accounts and provider failures.
@@ -32,7 +42,8 @@ export async function sendSignInCode(previous: SendState, formData: FormData): P
   jar.set(signInCookie, challengeToken, { ...cookieOptions, path: "/access", maxAge: 600 });
   return {
     phone,
-    message: "If this number is linked to an owner account, you’ll receive a code by SMS.",
+    channel,
+    message: `If this number is linked to an owner account, you can receive a code by ${otpChannelName(channel)}. Wait a minute before requesting another code.`,
   };
 }
 

@@ -5,18 +5,29 @@ import { Button } from "@/components/ui/Button";
 
 import { requestOnboardingCode, verifyOnboardingCode } from "./otp-actions";
 import styles from "./Payment.module.css";
+import { OtpDeliveryActions } from "@/features/auth/OtpDeliveryActions";
+import { otpChannelName, type OtpChannel } from "@/features/auth/otp-channels";
 
-export function OnboardingOtp({ hasCode, lastFour }: { hasCode: boolean; lastFour: string }) {
-  const [sendStatus, sendAction, sending] = useActionState(requestOnboardingCode, "");
+export function OnboardingOtp({
+  initialChannel,
+  channels,
+  lastFour,
+}: {
+  initialChannel: OtpChannel | null;
+  channels: OtpChannel[];
+  lastFour: string;
+}) {
+  const [sendStatus, sendAction, sending] = useActionState(requestOnboardingCode, {});
   const [error, verifyAction, verifying] = useActionState(verifyOnboardingCode, "");
-  const showCode = hasCode || sendStatus === "Code sent by SMS.";
+  const active = sendStatus.channel ?? initialChannel ?? undefined;
+  const showCode = active !== undefined;
 
   return (
     <>
       <h1>{showCode ? "Verify your number" : "Complete your profile"}</h1>
       <p>
         {showCode
-          ? "Enter the code sent by SMS to"
+          ? `Enter the code sent by ${otpChannelName(active!)} to`
           : "Verify your mobile number to manage the listing, portfolio and ranking."}{" "}
         {showCode && <strong>+91 ••••••{lastFour}</strong>}
       </p>
@@ -52,16 +63,8 @@ export function OnboardingOtp({ hasCode, lastFour }: { hasCode: boolean; lastFou
         </form>
       )}
       <form action={sendAction} className={showCode ? styles.rrRecovery : styles.rrOtpForm}>
-        {showCode ? (
-          <button className={styles.rrTextAction} disabled={sending || verifying}>
-            {sending ? "Sending…" : "Resend code"}
-          </button>
-        ) : (
-          <Button variant="primary" disabled={sending || verifying}>
-            {sending ? "Sending…" : "Send code by SMS"}
-          </Button>
-        )}
-        {sendStatus && <p role="status">{sendStatus}</p>}
+        <OtpDeliveryActions channels={channels} active={active} pending={sending || verifying} />
+        {sendStatus.message && <p role="status">{sendStatus.message}</p>}
       </form>
     </>
   );

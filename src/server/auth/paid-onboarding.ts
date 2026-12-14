@@ -2,17 +2,12 @@ import "server-only";
 
 import { sql } from "drizzle-orm";
 
-import { createMsg91OtpProvider } from "./msg91";
+import { otpProviderFor, readOtpRequest, storedOtpRequest, verifyStoredOtp } from "./otp-provider";
+import { otpChannelName, type OtpChannel } from "@/features/auth/otp-channels";
 import { getDatabase } from "@/server/db/client";
 import { makePaymentToken, tokenDigest } from "@/server/payments/session-token";
 
 export const ownerCookie = "rr_owner";
-
-export function paidOtpProvider() {
-  const widgetId = process.env.MSG91_WIDGET_ID?.trim();
-  const authKey = process.env.MSG91_AUTH_KEY?.trim();
-  return widgetId && authKey ? createMsg91OtpProvider({ widgetId, authKey }) : null;
-}
 
 function eligible(token: string) {
   return sql`s.token_hash = ${tokenDigest(token)}
@@ -23,9 +18,9 @@ function eligible(token: string) {
       AND e.owner_account_id IS NULL)`;
 }
 
-export async function sendPaidOtp(token: string) {
-  const provider = paidOtpProvider();
-  if (!provider) return "SMS verification is temporarily unavailable.";
+export async function sendPaidOtp(token: string, channel: OtpChannel = "sms") {
+  const provider = otpProviderFor(channel);
+  if (!provider) return `${otpChannelName(channel)} verification is temporarily unavailable.`;
   const db = getDatabase();
 
   const challenge = await db.transaction(async (tx) => {
@@ -57,25 +52,27 @@ export async function sendPaidOtp(token: string) {
   if (!challenge)
     return "Please wait before requesting another code. If the limit is reached, get help.";
   try {
-    if (challenge.otp_request_id) {
-      await provider.resend(challenge.otp_request_id);
+    const existing = challenge.otp_request_id ? readOtpRequest(challenge.otp_request_id) : null;
+    if (existing?.channel === channel) {
+      await provider.resend(existing.requestId);
     } else {
-      const requestId = await provider.send(challenge.phone);
-      await db.execute(sql`
+      const requestId = storedOtpRequest(channel, await provider.send(challenge.phone));
+      const stored = await db.execute(sql`
         UPDATE payment_success_sessions s SET otp_request_id = ${requestId}
         WHERE ${eligible(token)} AND s.id = ${challenge.id}::uuid
           AND s.otp_send_count = ${challenge.otp_send_count}
+        RETURNING s.id
       `);
+      if (!stored.rows.length) return "Your verification session has expired.";
     }
-    return "Code sent by SMS.";
+    return `Code sent by ${otpChannelName(channel)}.`;
   } catch {
     return "We couldn’t send a code. Try again in a minute.";
   }
 }
 
 export async function verifyPaidOtp(token: string, code: string) {
-  const provider = paidOtpProvider();
-  if (!provider || !/^(?:\d{4}|\d{6})$/.test(code)) return null;
+  if (!/^(?:\d{4}|\d{6})$/.test(code)) return null;
   const db = getDatabase();
   const attempt = await db.execute<{ id: string; phone_e164: string; otp_request_id: string }>(sql`
     UPDATE payment_success_sessions s SET otp_verify_count = otp_verify_count + 1
@@ -85,7 +82,7 @@ export async function verifyPaidOtp(token: string, code: string) {
   const challenge = attempt.rows[0];
   if (
     !challenge ||
-    !(await provider.verify(challenge.otp_request_id, code, challenge.phone_e164))
+    !(await verifyStoredOtp(challenge.otp_request_id, code, challenge.phone_e164))
   ) {
     return null;
   }

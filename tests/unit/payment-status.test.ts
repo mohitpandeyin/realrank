@@ -323,11 +323,13 @@ describe.skipIf(process.env.RR_TEST_PAYMENT_DB !== "1")(
 
       vi.stubEnv("MSG91_WIDGET_ID", "test-widget");
       vi.stubEnv("MSG91_AUTH_KEY", "test-key");
+      vi.stubEnv("MSG91_WHATSAPP_WIDGET_ID", "wa-test-widget");
       let identifier = "919999999989";
-      const provider = vi.fn<typeof fetch>(async (url) => {
+      const provider = vi.fn<typeof fetch>(async (url, options) => {
         const path = new URL(String(url)).pathname;
+        const body = JSON.parse(String(options?.body));
         const message = path.endsWith("/sendOtp")
-          ? "request-fixture"
+          ? `${body.widgetId}-request-fixture`
           : path.endsWith("/verifyOtp")
             ? "provider-token"
             : identifier;
@@ -335,9 +337,29 @@ describe.skipIf(process.env.RR_TEST_PAYMENT_DB !== "1")(
       });
       vi.stubGlobal("fetch", provider);
       try {
-        const sends = await Promise.all([sendPaidOtp(session.token), sendPaidOtp(session.token)]);
-        expect(sends.filter((message) => message === "Code sent by SMS.")).toHaveLength(1);
+        const sends = await Promise.all([
+          sendPaidOtp(session.token, "whatsapp"),
+          sendPaidOtp(session.token, "whatsapp"),
+        ]);
+        expect(sends.filter((message) => message === "Code sent by WhatsApp.")).toHaveLength(1);
         expect(provider).toHaveBeenCalledTimes(1);
+        await expect(readOnboardingSession(session.token)).resolves.toMatchObject({
+          code_channel: "whatsapp",
+        });
+        await expect(sendPaidOtp(session.token, "sms")).resolves.toContain("Please wait");
+        expect(provider).toHaveBeenCalledTimes(1);
+        await getDatabase().execute(
+          sql`UPDATE payment_success_sessions SET otp_last_sent_at=now()-interval '61 seconds' WHERE token_hash=${tokenDigest(session.token)}`,
+        );
+        await expect(sendPaidOtp(session.token, "sms")).resolves.toBe("Code sent by SMS.");
+        await expect(readOnboardingSession(session.token)).resolves.toMatchObject({
+          code_channel: "sms",
+        });
+        expect(
+          provider.mock.calls
+            .slice(0, 2)
+            .map(([, options]) => JSON.parse(String(options?.body)).widgetId),
+        ).toEqual(["wa-test-widget", "test-widget"]);
         await expect(verifyPaidOtp(session.token, "1234")).resolves.toBeNull();
 
         identifier = "919999999990";
@@ -347,24 +369,39 @@ describe.skipIf(process.env.RR_TEST_PAYMENT_DB !== "1")(
         if (!account) throw new Error("Expected a valid owner session");
         await expect(startOwnerSignIn("+918000000000")).resolves.toBeNull();
         const [firstSignIn, secondSignIn] = await Promise.all([
-          startOwnerSignIn("+919999999990"),
-          startOwnerSignIn("+919999999990"),
+          startOwnerSignIn("+919999999990", "whatsapp"),
+          startOwnerSignIn("+919999999990", "whatsapp"),
         ]);
         const signIn = firstSignIn ?? secondSignIn;
         expect([firstSignIn, secondSignIn].filter(Boolean)).toHaveLength(1);
         if (!signIn) throw new Error("Expected a returning-owner challenge");
+        const signInRequest = await getDatabase().execute<{ provider_request_id: string }>(
+          sql`SELECT provider_request_id FROM owner_sign_in_challenges WHERE token_hash=${tokenDigest(signIn)}`,
+        );
+        expect(signInRequest.rows[0]?.provider_request_id).toBe(
+          "whatsapp:wa-test-widget-request-fixture",
+        );
+        await expect(startOwnerSignIn("+919999999990", "sms")).resolves.toBeNull();
         identifier = "919999999989";
         await expect(verifyOwnerSignIn(signIn, "1234")).resolves.toBeNull();
         identifier = "919999999990";
+        await getDatabase().execute(
+          sql`UPDATE owner_sign_in_challenges SET created_at=now()-interval '61 seconds' WHERE token_hash=${tokenDigest(signIn)}`,
+        );
+        const switched = await startOwnerSignIn("+919999999990", "sms", signIn);
+        if (!switched) throw new Error("Expected the alternate SMS challenge");
+        const beforeReplay = provider.mock.calls.length;
+        await expect(verifyOwnerSignIn(signIn, "1234")).resolves.toBeNull();
+        expect(provider).toHaveBeenCalledTimes(beforeReplay);
         const returned = await Promise.all([
-          verifyOwnerSignIn(signIn, "1234"),
-          verifyOwnerSignIn(signIn, "1234"),
+          verifyOwnerSignIn(switched, "1234"),
+          verifyOwnerSignIn(switched, "1234"),
         ]);
         expect(returned.filter(Boolean)).toHaveLength(1);
         const returningOwner = returned.find(Boolean);
         if (!returningOwner) throw new Error("Expected a returning-owner session");
         await expect(readOwnerSession(returningOwner.token)).resolves.toEqual(account);
-        await expect(verifyOwnerSignIn(signIn, "1234")).resolves.toBeNull();
+        await expect(verifyOwnerSignIn(switched, "1234")).resolves.toBeNull();
 
         const [profile] = await ownerProfiles(account.id);
         if (!profile) throw new Error("Expected a profile linked to the verified owner");

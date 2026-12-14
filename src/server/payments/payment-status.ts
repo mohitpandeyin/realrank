@@ -73,10 +73,12 @@ export async function readOnboardingSession(token: string) {
     city_name: string;
     position: string | number | null;
     last_four: string;
-    has_code: boolean;
+    code_channel: "whatsapp" | "sms" | null;
   }>(sql`
     SELECT e.public_name, city.canonical_name AS city_name, r.position,
-           right(s.phone_e164, 4) AS last_four, s.otp_request_id IS NOT NULL AS has_code
+           right(s.phone_e164, 4) AS last_four,
+           CASE WHEN s.otp_request_id LIKE 'whatsapp:%' THEN 'whatsapp'
+                WHEN s.otp_request_id IS NOT NULL THEN 'sms' END AS code_channel
     FROM payment_success_sessions s
     JOIN entities e ON e.id = s.entity_id
     JOIN payments p ON p.id = s.payment_id AND p.entity_id = s.entity_id

@@ -22,7 +22,7 @@ Reviewed 12 December 2026 against the approved files in `docs/wireframes/`. The 
 
 ## Intentional differences / outstanding non-visual dependencies
 
-- SMS is the verified onboarding/sign-in baseline; WhatsApp OTP needs the approved provider/Meta capability. Paid onboarding cannot freely substitute an unverified number for the checkout-bound ownership identity. The Account recovery link is the safe path for number changes.
+- WhatsApp is mandatory for MVP launch and is primary when configured; SMS is the verified independent fallback. Live WhatsApp OTP still needs the approved provider/Meta capability. Paid onboarding cannot freely substitute an unverified number for the checkout-bound ownership identity. The Account recovery link is the safe path for number changes.
 - OTP accepts the provider-supported four or six digits in one autofill-compatible field. The mock's six separate inputs would add friction.
 - Failed checkout returns to the index/help rather than pretending to reuse an expired or potentially debited order. Financial recovery rules and real refund/dispute testing are separately tracked.
 - Project extra fields render existing published structured data, not mock values. Uploading a business logo, private brochure publishing, richer project authoring, map integration, and editing already-published projects require separate media/moderation workflows; no inert or misleading controls were added. Location is text until a real map is approved.

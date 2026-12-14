@@ -6,10 +6,23 @@ import { redirect } from "next/navigation";
 import { ownerCookie, sendPaidOtp, verifyPaidOtp } from "@/server/auth/paid-onboarding";
 import { isPaymentToken, onboardingCookie } from "@/server/payments/session-token";
 
-export async function requestOnboardingCode() {
+import { isOtpChannel, type OtpChannel } from "@/features/auth/otp-channels";
+
+type SendState = { message?: string; channel?: OtpChannel };
+
+export async function requestOnboardingCode(
+  previous: SendState,
+  formData: FormData,
+): Promise<SendState> {
   const token = (await cookies()).get(onboardingCookie)?.value;
-  if (!isPaymentToken(token)) return "Your verification session has expired.";
-  return sendPaidOtp(token).catch(() => "SMS verification is temporarily unavailable.");
+  const channel = formData.get("channel");
+  if (!isPaymentToken(token))
+    return { ...previous, message: "Your verification session has expired." };
+  if (!isOtpChannel(channel)) return { ...previous, message: "Choose how to receive your code." };
+  const message = await sendPaidOtp(token, channel).catch(
+    () => "Verification is temporarily unavailable.",
+  );
+  return message.startsWith("Code sent by ") ? { channel, message } : { ...previous, message };
 }
 
 export async function verifyOnboardingCode(_previous: string, formData: FormData) {
@@ -18,7 +31,7 @@ export async function verifyOnboardingCode(_previous: string, formData: FormData
   if (!isPaymentToken(token)) return "Your verification session has expired.";
   const code = formData.get("code");
   if (typeof code !== "string" || !/^(?:\d{4}|\d{6})$/.test(code))
-    return "Enter the code from your SMS.";
+    return "Enter your verification code.";
   let owner;
   try {
     owner = await verifyPaidOtp(token, code);

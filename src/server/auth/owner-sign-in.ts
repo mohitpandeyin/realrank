@@ -3,12 +3,17 @@ import "server-only";
 import { sql } from "drizzle-orm";
 import { getDatabase } from "@/server/db/client";
 import { makePaymentToken, tokenDigest } from "@/server/payments/session-token";
-import { paidOtpProvider } from "./paid-onboarding";
+import { otpProviderFor, storedOtpRequest, verifyStoredOtp } from "./otp-provider";
+import type { OtpChannel } from "@/features/auth/otp-channels";
 
 export const signInCookie = "rr_owner_sign_in";
 
-export async function startOwnerSignIn(phone: string) {
-  const provider = paidOtpProvider();
+export async function startOwnerSignIn(
+  phone: string,
+  channel: OtpChannel = "sms",
+  previousToken?: string,
+) {
+  const provider = otpProviderFor(channel);
   if (!provider) throw new Error("OTP provider unavailable");
   const db = getDatabase();
   const token = makePaymentToken();
@@ -34,17 +39,30 @@ export async function startOwnerSignIn(phone: string) {
   });
 
   if (!reserved) return null;
-  const requestId = await provider.send(phone);
-  await db.execute(sql`
-    UPDATE owner_sign_in_challenges SET provider_request_id = ${requestId}
-    WHERE token_hash = ${hash} AND expires_at > now()
-  `);
-  return token;
+  const requestId = storedOtpRequest(channel, await provider.send(phone));
+  return db.transaction(async (tx) => {
+    const active = await tx.execute(sql`
+      UPDATE owner_sign_in_challenges SET provider_request_id = ${requestId}
+      WHERE token_hash = ${hash} AND expires_at > now()
+      RETURNING token_hash
+    `);
+    if (!active.rows.length) return null;
+    // When this browser successfully requests another code, retire its earlier
+    // challenge. Failed or throttled requests leave the still-valid code usable.
+    if (previousToken) {
+      await tx.execute(sql`
+        UPDATE owner_sign_in_challenges
+        SET expires_at = now(), provider_request_id = NULL
+        WHERE token_hash = ${tokenDigest(previousToken)} AND phone_e164 = ${phone}
+          AND token_hash <> ${hash} AND expires_at > now()
+      `);
+    }
+    return token;
+  });
 }
 
 export async function verifyOwnerSignIn(token: string, code: string) {
-  const provider = paidOtpProvider();
-  if (!provider || !/^(?:\d{4}|\d{6})$/.test(code)) return null;
+  if (!/^(?:\d{4}|\d{6})$/.test(code)) return null;
   const db = getDatabase();
   const hash = tokenDigest(token);
   const attempt = await db.execute<{ phone_e164: string; provider_request_id: string }>(sql`
@@ -59,7 +77,7 @@ export async function verifyOwnerSignIn(token: string, code: string) {
   const challenge = attempt.rows[0];
   if (
     !challenge ||
-    !(await provider.verify(challenge.provider_request_id, code, challenge.phone_e164))
+    !(await verifyStoredOtp(challenge.provider_request_id, code, challenge.phone_e164))
   )
     return null;
 

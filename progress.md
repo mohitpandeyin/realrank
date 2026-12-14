@@ -6,7 +6,7 @@
 
 **Current milestone:** Milestone 6 — Launch hardening
 
-**Current slice:** Milestone 6 — final product acceptance, performance/accessibility and operational launch gates
+**Current slice:** Milestone 6 — required WhatsApp-first OTP, final quality and operational launch gates
 
 ## Resume here
 
@@ -74,7 +74,7 @@
 - Server Components remain the default; browser code is added only for real interaction.
 - Use MSG91 behind an `OtpProvider` boundary rather than coupling account logic to its API.
 - Use managed MSG91 SMS OTP as the dependable launch baseline.
-- Treat WhatsApp OTP as an optional channel subject to Meta eligibility, with SMS fallback.
+- WhatsApp OTP is required for launch, with SMS as a direct secondary choice. Provider/Meta eligibility and genuine delivery must be verified before production; preserve SMS-only staging operation until the WhatsApp widget is ready.
 - Do not build or store a custom OTP implementation in Realrank.
 
 - Keep CSS Modules and Realrank tokens and controls. Use Server Components by default and individual Radix Primitives where needed. Tailwind CSS and shadcn/ui are excluded.
@@ -90,7 +90,7 @@
 ## Deferred
 
 - Production MSG91 and Meta onboarding credentials
-- Production WhatsApp authentication eligibility confirmation
+- Production WhatsApp authentication eligibility confirmation (required launch gate, not a deferred feature)
 - Production Razorpay, storage, analytics and monitoring credentials
 - Portfolio, city management, Insights, support and admin operations
 
@@ -302,7 +302,7 @@
 
 - [ ] Business: confirm partial/mixed payment reversal allocation, refunded city-slot access, zero-Rank public visibility, and production paid-city fee.
 - [ ] Legal: business identity and support/privacy contacts, applicable jurisdiction, retention/deletion policy, reviewed Terms, Privacy and Refund policy before enabling public launch.
-- [ ] Providers: subscribe to and verify genuine Razorpay Test Mode refund/dispute delivery, then separately configure and verify production Razorpay, MSG91, R2 and PostHog. Do not enable live checkout without approval.
+- [ ] Providers: subscribe to and verify genuine Razorpay Test Mode refund/dispute delivery, then separately configure and verify production Razorpay, MSG91 (both WhatsApp and SMS), R2 and PostHog. Do not enable live checkout without approval.
 - [ ] Operations: production backup retention and recovery drill, monitoring/alerts, deployment rollback rehearsal and staff MFA recovery process.
 - [ ] Quality: final user design acceptance, manual keyboard/screen-reader and real-device/performance review. Define city/category/project index thresholds; split sitemaps if the initial profile limit approaches.
 - [ ] Release: explicit production launch approval. Search indexing and live checkout remain disabled.
@@ -350,3 +350,10 @@
 
 - Public teaser deployment completed on the Netlify Free project `realrank-coming-soon` with exactly four static files and no environment variables. In Spaceship Advanced DNS, added `@ A 75.2.60.5` and `www CNAME realrank-coming-soon.netlify.app` (both 30-minute TTL). Original staging CNAME `b05737c82c9e1b0c.vercel-dns-017.com.` and both Spaceship nameservers remain unchanged. Netlify primary domain is `realrank.in`, with `www` redirected to it.
 - Verified `https://realrank.in/` and `https://www.realrank.in/` return the teaser with valid TLS; www resolves to the apex. Styles and logo return 200; `/manage` and `/api/health` return 404 on the public host. Staging remains routed to Vercel and retains its deployment protection. Netlify confirms Let's Encrypt certificate active/automatic renewal and Force HTTPS enabled (direct HTTP probe timed out in the local network). The free-host badge is present; no paid plan was activated. The public teaser retains noindex pending the product launch. When the full product is approved for launch, repoint only apex and www to the production host; keep staging separate.
+
+### 14 December 2026 — WhatsApp-first OTP is a required launch gate
+
+- Implemented a shared, explicit WhatsApp-primary and SMS-secondary delivery choice on returning-owner sign-in and captured-payment onboarding. After a send, the active channel, masked phone, resend and reciprocal fallback are shown. Switching is server-validated, obeys the existing rate/cooldown limits, and a successful switch replaces the earlier browser challenge; failed sends do not silently discard it.
+- MSG91's initial-send API uses the widget's configured primary channel, so the adapter selects separate SMS-primary and WhatsApp-primary widget IDs. Existing SMS configuration and bare stored SMS request IDs remain compatible; no migration. Both channels share the existing provider-verified phone proof, browser-bound sessions, and ownership checks. Until a real WhatsApp widget is configured, staging deliberately displays only the working SMS action.
+- Release validation passed: 26 standalone unit tests, 18 database integration tests, fresh/upgrade/backup schema checks, build and client boundary scan; the 64-case seeded browser regression also passed, including both channel-selection screens and fallback/reload states. Provider calls in these tests were mocked or avoided; real WhatsApp delivery is not yet verified.
+- Provider setup remains blocked on MSG91 session renewal and Meta authentication eligibility. See [MSG91 OTP runbook](docs/msg91-otp-troubleshooting.md) for widget configuration and launch acceptance. Do not treat WhatsApp as deferred or advertise a dummy delivery channel.

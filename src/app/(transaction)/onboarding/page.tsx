@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import { PaymentSuccessBanner } from "@/features/payments/PaymentSuccessBanner";
 import { OnboardingOtp } from "@/features/payments/OnboardingOtp";
-import { paidOtpProvider } from "@/server/auth/paid-onboarding";
+import { availableOtpChannels } from "@/server/auth/otp-provider";
 
 import styles from "@/features/payments/Payment.module.css";
 import { readOnboardingSession } from "@/server/payments/payment-status";
@@ -16,18 +16,23 @@ export default async function OnboardingPage() {
   const token = (await cookies()).get(onboardingCookie)?.value;
   const session = isPaymentToken(token) ? await readOnboardingSession(token) : null;
 
+  const channels = availableOtpChannels();
   return (
     <div className={styles.rrOnboarding}>
       {session && <PaymentSuccessBanner payment={session} />}
       <section className={styles.rrPayment}>
         {session ? (
           <>
-            {paidOtpProvider() ? (
-              <OnboardingOtp hasCode={session.has_code} lastFour={session.last_four} />
+            {channels.length ? (
+              <OnboardingOtp
+                initialChannel={session.code_channel}
+                channels={channels}
+                lastFour={session.last_four}
+              />
             ) : (
               <>
                 <h1>Complete your profile</h1>
-                <p>SMS verification is temporarily unavailable.</p>
+                <p>Mobile verification is temporarily unavailable.</p>
               </>
             )}
           </>
