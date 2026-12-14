@@ -1,18 +1,19 @@
 # Realrank implementation progress
 
-**Last updated:** 12 December 2026
+**Last updated:** 14 December 2026
 
 **Current branch:** `codex/milestone-2-owner-profile`
 
 **Current milestone:** Milestone 6 — Launch hardening
 
-**Current slice:** Milestone 6 — cross-screen UI/UX parity audit, mobile validation and launch refinements
+**Current slice:** Milestone 6 — final product acceptance, performance/accessibility and operational launch gates
 
 ## Resume here
 
 - Use the existing branch above and its [staging Preview](https://realrank-git-codex-milestone-2-o-060731-mohitpandeyins-projects.vercel.app). The earlier staging.realrank.in deployment may track a different branch.
 - Read AGENTS.md, this file, and the relevant feature documentation. Consult the approved wireframes only for the current slice.
-- Latest verified staging application deployment: `e2c53a9` includes the full MVP UI/UX audit, authenticated admin mobile gutter fix, payment/SEO safeguards, and seeded browser regression checks. Payments, Cities, Team, Entities and portfolio moderation have passed authenticated staging acceptance.
+- Latest verified staging application code: `c7afb16`, including the corrected default/remembered-city homepage (`b39143b`), standalone teaser, and 60 passing seeded browser regressions. The full MVP UI/UX audit, authenticated admin mobile gutter fix and payment/SEO safeguards were verified earlier. Payments, Cities, Team, Entities and portfolio moderation have passed authenticated staging acceptance. Subsequent commits contain documentation and the standalone static-export script.
+- Public [realrank.in](https://realrank.in/) now hosts only the coming-soon teaser on Netlify Free with valid HTTPS. The full application is still a staging MVP; no live payments or search indexing. Existing `staging.realrank.in` DNS remains on Vercel, but the branch Preview link above is the verified current application until its custom alias is aligned.
 - Staff portfolio review has passed staging acceptance. The synthetic `Staging QA — Portfolio review` item is published on [Test Realty](https://realrank-git-codex-milestone-2-o-060731-mohitpandeyins-projects.vercel.app/entity/test-realty-24585a5f), including its existing photo.
 - Milestone 5 accepted: real authenticated staff reviewed an existing Test Mode city-slot payment, temporarily reviewed/blocked/restored Ujjain, and exercised Team lifecycle with an isolated synthetic account. Test Realty still has ₹2,010 Rank and four cities. The QA staff record is disabled and has no Supabase Auth identity. No live gateway refund or production data change occurred.
 - Migrations 0016, 0017 and 0018 are applied on staging; do not reapply. The current launch-hardening changes require no new migration.
