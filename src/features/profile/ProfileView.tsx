@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import { ShieldCheck } from "lucide-react";
+import { ProfileAvatar } from "./ProfileAvatar";
+import { profilePhotoUrl } from "./photo";
 import styles from "./Profile.module.css";
 
 export function ProfileView({
@@ -7,21 +9,23 @@ export function ProfileView({
   actions,
   social,
 }: {
-  profile: { name: string; description: string | null; categories: string[]; verified: boolean };
+  profile: {
+    id: string;
+    name: string;
+    description: string | null;
+    categories: string[];
+    verified: boolean;
+    logo_object_key: string | null;
+  };
   actions: ReactNode;
   social?: ReactNode;
 }) {
-  const initials = profile.name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((word) => Array.from(word)[0])
-    .join("")
-    .toUpperCase();
   return (
     <section className={styles.rrIdentity} aria-labelledby="rr-profile-name">
-      <span className={styles.rrAvatar} aria-hidden="true">
-        {initials}
-      </span>
+      <ProfileAvatar
+        name={profile.name}
+        src={profilePhotoUrl(profile.id, profile.logo_object_key)}
+      />
       <div className={styles.rrIdentityCopy}>
         <div className={styles.rrTitle}>
           <h1 id="rr-profile-name">{profile.name}</h1>

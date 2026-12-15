@@ -4,11 +4,19 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Textarea } from "@/components/ui/Field";
+import { ProfileAvatar } from "./ProfileAvatar";
+import { maxProfilePhotoBytes, profilePhotoTypes, profilePhotoUrl } from "./photo";
 import { saveProfile } from "./actions";
 import styles from "./Profile.module.css";
 
 type EditorProps = {
-  profile: { id: string; name: string; description: string | null; category_ids: string[] };
+  profile: {
+    id: string;
+    name: string;
+    description: string | null;
+    logo_object_key: string | null;
+    category_ids: string[];
+  };
   options: { id: string; name: string }[];
 };
 
@@ -75,7 +83,23 @@ function EditForm({
   dismiss,
   complete,
 }: EditorProps & { dismiss: () => void; complete: () => void }) {
-  const [result, action, pending] = useActionState(saveProfile, {});
+  const [photo, setPhoto] = useState<{ file: File; url: string }>();
+  const [removePhoto, setRemovePhoto] = useState(false);
+  const [photoError, setPhotoError] = useState("");
+  const savedPhoto = profilePhotoUrl(profile.id, profile.logo_object_key);
+  const [result, action, pending] = useActionState(
+    async (state: Awaited<ReturnType<typeof saveProfile>>, data: FormData) => {
+      if (photo) data.set("photo", photo.file);
+      if (removePhoto) data.set("removePhoto", "yes");
+      return saveProfile(state, data);
+    },
+    {},
+  );
+
+  useEffect(() => {
+    if (photo) return () => URL.revokeObjectURL(photo.url);
+  }, [photo]);
+
   const [name, setName] = useState(profile.name);
   const [description, setDescription] = useState(profile.description ?? "");
   const [selected, setSelected] = useState(profile.category_ids);
@@ -98,6 +122,60 @@ function EditForm({
         </button>
       </div>
       <input type="hidden" name="id" value={profile.id} />
+      <div className={styles.rrPhotoEdit}>
+        <ProfileAvatar name={name} src={photo ? photo.url : removePhoto ? undefined : savedPhoto} />
+        <div className={styles.rrPhotoFields}>
+          <Field id="rr-edit-photo" label="Profile photo" help="JPEG, PNG or WebP up to 3 MB.">
+            <Input
+              id="rr-edit-photo"
+              type="file"
+              accept={profilePhotoTypes.join(",")}
+              aria-describedby="rr-edit-photo-help"
+              disabled={pending}
+              onChange={(event) => {
+                const file = event.currentTarget.files?.[0];
+                event.currentTarget.value = "";
+                if (!file) return;
+                if (
+                  !file.size ||
+                  file.size > maxProfilePhotoBytes ||
+                  (file.type && !profilePhotoTypes.includes(file.type))
+                ) {
+                  setPhotoError("Choose a JPEG, PNG or WebP photo up to 3 MB.");
+                  return;
+                }
+                setPhotoError("");
+                setRemovePhoto(false);
+                setPhoto({ file, url: URL.createObjectURL(file) });
+              }}
+            />
+          </Field>
+          {photo && <small role="status">{photo.file.name}</small>}
+          {(photo || savedPhoto) && (
+            <button
+              type="button"
+              className={styles.rrPhotoAction}
+              disabled={pending}
+              onClick={() => {
+                setPhotoError("");
+                if (photo) setPhoto(undefined);
+                else setRemovePhoto(!removePhoto);
+              }}
+            >
+              {photo
+                ? "Discard selected photo"
+                : removePhoto
+                  ? "Keep current photo"
+                  : "Remove photo"}
+            </button>
+          )}
+          {photoError && (
+            <p role="alert" className={styles.rrError}>
+              {photoError}
+            </p>
+          )}
+        </div>
+      </div>
       <Field id="rr-edit-name" label="Business name">
         <Input
           id="rr-edit-name"

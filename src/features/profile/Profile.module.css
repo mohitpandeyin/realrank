@@ -12,6 +12,8 @@
   max-width: 690px;
 }
 .rrAvatar {
+  position: relative;
+  overflow: hidden;
   display: grid;
   place-items: center;
   width: 100%;
@@ -323,4 +325,38 @@
     border-radius: var(--rr-radius-3) var(--rr-radius-3) 0 0;
     padding-bottom: calc(var(--rr-space-4) + env(safe-area-inset-bottom));
   }
+}
+
+.rrAvatar img {
+  object-fit: contain;
+}
+
+.rrPhotoEdit {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--rr-space-3);
+}
+
+.rrPhotoFields {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rrPhotoFields input {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.rrPhotoAction {
+  min-height: var(--rr-control-min);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--rr-color-action-strong);
+  font-size: var(--rr-font-size-3);
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
 }

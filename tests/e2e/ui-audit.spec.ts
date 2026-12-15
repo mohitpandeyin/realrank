@@ -105,6 +105,21 @@ test("seeded owner profile and project match the shared responsive flow", async 
         ).toBe(true);
         const close = dialog.getByRole("button", { name: /^Close/ });
         await expect(close).toBeFocused();
+        if (trigger === "Edit profile" && (width === 375 || width === 1440)) {
+          const { default: sharp } = await import("sharp");
+          const png = await sharp({
+            create: { width: 8, height: 8, channels: 3, background: "#a34b30" },
+          })
+            .png()
+            .toBuffer();
+          await dialog
+            .getByLabel("Profile photo")
+            .setInputFiles({ name: "profile-preview.png", mimeType: "image/png", buffer: png });
+          await expect(dialog.locator('img[src^="blob:"]')).toBeVisible();
+          await dialog.getByRole("button", { name: "Discard selected photo" }).click();
+          await expect(dialog.locator('img[src^="blob:"]')).toHaveCount(0);
+          await close.focus();
+        }
         if (width === 375 || width === 1440) {
           const audit = await new AxeBuilder({ page })
             .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])

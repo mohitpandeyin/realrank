@@ -1,3 +1,8 @@
+import { randomUUID } from "node:crypto";
+import sharp from "sharp";
+import { profilePhotoKey, profilePhotoUrl } from "@/features/profile/photo";
+import { canReadProfilePhoto, ownerProfiles, saveOwnerProfile } from "@/server/db/queries/profiles";
+import { prepareProfilePhoto } from "@/server/media/profile-photo";
 import { expect, it } from "vitest";
 import { sql } from "drizzle-orm";
 import { getDatabase } from "@/server/db/client";
@@ -87,5 +92,72 @@ it.skipIf(process.env.RR_TEST_PAYMENT_DB !== "1")(
     await expect(readOwnerSession(a)).resolves.toBeNull();
     await expect(readOwnerSession(b)).resolves.toEqual({ id: owner });
     await revokeOwnerSession(b);
+  },
+);
+
+it("resizes profile photos and rejects unsupported image contents", async () => {
+  const input = await sharp({ create: { width: 800, height: 400, channels: 3, background: "red" } })
+    .withMetadata()
+    .png()
+    .toBuffer();
+  const photo = await prepareProfilePhoto(new File([new Uint8Array(input)], "photo.png"));
+  const metadata = await sharp(photo).metadata();
+  expect(metadata).toMatchObject({ format: "webp", width: 512, height: 256 });
+  expect(metadata.exif).toBeUndefined();
+  await expect(prepareProfilePhoto(new File(["<svg />"], "photo.png"))).rejects.toThrow();
+});
+
+it.skipIf(process.env.RR_TEST_PAYMENT_DB !== "1")(
+  "replaces the current photo only for its owner and gates access by publication",
+  async () => {
+    const owner = "00000000-0000-4000-8000-000000000002";
+    const other = "00000000-0000-4000-8000-000000000001";
+    const draft = (await ownerProfiles(owner)).find((item) => !item.published)!;
+    const published = (await ownerProfiles(other)).find((item) => item.published)!;
+    const db = getDatabase();
+    const categories = draft.category_ids.length ? draft.category_ids : published.category_ids;
+    const details = { name: draft.name, description: draft.description ?? "", categories };
+    const first = profilePhotoKey(draft.id, randomUUID());
+    const second = profilePhotoKey(draft.id, randomUUID());
+    try {
+      expect(profilePhotoUrl(published.id, first)).toBeUndefined();
+      await expect(saveOwnerProfile(other, draft.id, details, first)).resolves.toHaveProperty(
+        "error",
+      );
+      await expect(saveOwnerProfile(owner, draft.id, details, first)).resolves.toHaveProperty(
+        "slug",
+      );
+      await expect(canReadProfilePhoto(draft.id, first)).resolves.toBe(false);
+      await expect(canReadProfilePhoto(draft.id, first, other)).resolves.toBe(false);
+      await expect(canReadProfilePhoto(draft.id, first, owner)).resolves.toBe(true);
+      await expect(saveOwnerProfile(owner, draft.id, details)).resolves.toHaveProperty("slug");
+      await expect(canReadProfilePhoto(draft.id, first, owner)).resolves.toBe(true);
+      await expect(saveOwnerProfile(owner, draft.id, details, second)).resolves.toHaveProperty(
+        "previousPhotoKey",
+        first,
+      );
+      await expect(canReadProfilePhoto(draft.id, first, owner)).resolves.toBe(false);
+      await expect(saveOwnerProfile(owner, draft.id, details, null)).resolves.toHaveProperty(
+        "previousPhotoKey",
+        second,
+      );
+      await expect(canReadProfilePhoto(draft.id, second, owner)).resolves.toBe(false);
+      const publicKey = profilePhotoKey(published.id, randomUUID());
+      await db.execute(
+        sql`UPDATE entities SET logo_object_key = ${publicKey} WHERE id = ${published.id}::uuid`,
+      );
+      await expect(canReadProfilePhoto(published.id, publicKey)).resolves.toBe(true);
+    } finally {
+      await db.execute(
+        sql`UPDATE entities SET logo_object_key = ${draft.logo_object_key} WHERE id = ${draft.id}::uuid`,
+      );
+      await db.execute(
+        sql`UPDATE entities SET logo_object_key = ${published.logo_object_key} WHERE id = ${published.id}::uuid`,
+      );
+      if (!draft.category_ids.length)
+        await db.execute(
+          sql`DELETE FROM entity_discovery_filters WHERE entity_id = ${draft.id}::uuid`,
+        );
+    }
   },
 );

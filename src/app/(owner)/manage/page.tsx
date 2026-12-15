@@ -76,6 +76,7 @@ export default async function ManagePage({
                 id: profile.id,
                 name: profile.name,
                 description: profile.description,
+                logo_object_key: profile.logo_object_key,
                 category_ids: profile.category_ids,
               }}
               options={options}
