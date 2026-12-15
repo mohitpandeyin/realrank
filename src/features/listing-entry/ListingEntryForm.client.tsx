@@ -2,7 +2,7 @@
 
 import { ArrowRight, Minus, Plus } from "lucide-react";
 import Link from "next/link";
-import { useActionState, useId, useState } from "react";
+import { useActionState, useEffect, useId, useRef, useState } from "react";
 
 import { useRazorpayCheckout } from "@/features/payments/useRazorpayCheckout";
 import { CityPicker } from "./CityPicker";
@@ -18,9 +18,13 @@ type ListingEntryFormProps = Readonly<{
   firstPlaceAmountRupees: string;
 }>;
 
-function FieldErrors({ errors }: { errors?: readonly string[] }) {
+function FieldErrors({ id, errors }: { id: string; errors?: readonly string[] }) {
   if (!errors?.length) return null;
-  return <span className={styles.rrFieldError}>{errors[0]}</span>;
+  return (
+    <span id={id} className={styles.rrFieldError}>
+      {errors[0]}
+    </span>
+  );
 }
 
 export function ListingEntryForm({
@@ -30,12 +34,19 @@ export function ListingEntryForm({
   beforeCheckout,
 }: ListingEntryFormProps) {
   const amountId = useId();
+  const form = useRef<HTMLFormElement>(null);
   const [chosenCity, setChosenCity] = useState("");
   const checkoutAction = startListingCheckout.bind(null, citySlug);
   const [state, formAction, pending] = useActionState(checkoutAction, initialListingEntryState);
   const [entityName, setEntityName] = useState("");
   const [contactNumber, setContactNumber] = useState("");
   const [rankAmount, setRankAmount] = useState(initialAmountRupees);
+
+  useEffect(() => {
+    if (state.status === "error" && state.fieldErrors) {
+      form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+    }
+  }, [state]);
 
   const checkoutMessage = useRazorpayCheckout(
     state.checkout,
@@ -46,6 +57,7 @@ export function ListingEntryForm({
 
   return (
     <form
+      ref={form}
       className={`${styles.rrEntry} ${citySlug === null ? styles.rrCityForm : ""}`}
       id={citySlug ? "rr-entry-form" : undefined}
       action={formAction}
@@ -58,10 +70,16 @@ export function ListingEntryForm({
         }
       >
         <label className={styles.rrFieldGroup}>
-          <span className={styles.rrSrOnly}>Entity name</span>
+          <span className={styles.rrSrOnly} id={amountId + "-entity-label"}>
+            Entity name
+          </span>
           <input
             className={styles.rrField}
             name="entityName"
+            aria-labelledby={amountId + "-entity-label"}
+            aria-describedby={
+              state.fieldErrors?.entityName?.length ? amountId + "-entity-error" : undefined
+            }
             value={entityName}
             onChange={(event) => setEntityName(event.target.value)}
             autoComplete="organization"
@@ -71,14 +89,20 @@ export function ListingEntryForm({
             required
             aria-invalid={Boolean(state.fieldErrors?.entityName)}
           />
-          <FieldErrors errors={state.fieldErrors?.entityName} />
+          <FieldErrors id={amountId + "-entity-error"} errors={state.fieldErrors?.entityName} />
         </label>
 
         <label className={styles.rrFieldGroup}>
-          <span className={styles.rrSrOnly}>Contact or WhatsApp number</span>
+          <span className={styles.rrSrOnly} id={amountId + "-contact-label"}>
+            Contact or WhatsApp number
+          </span>
           <input
             className={styles.rrField}
             name="contactNumber"
+            aria-labelledby={amountId + "-contact-label"}
+            aria-describedby={
+              state.fieldErrors?.contactNumber?.length ? amountId + "-contact-error" : undefined
+            }
             value={contactNumber}
             onChange={(event) => setContactNumber(event.target.value)}
             type="tel"
@@ -91,7 +115,7 @@ export function ListingEntryForm({
             required
             aria-invalid={Boolean(state.fieldErrors?.contactNumber)}
           />
-          <FieldErrors errors={state.fieldErrors?.contactNumber} />
+          <FieldErrors id={amountId + "-contact-error"} errors={state.fieldErrors?.contactNumber} />
         </label>
 
         <div className={`${styles.rrFieldGroup} ${styles.rrAmountGroup}`}>
@@ -134,7 +158,7 @@ export function ListingEntryForm({
                 value={rankAmount}
                 onChange={(event) => setRankAmount(event.target.value)}
                 required
-                aria-describedby={`${amountId}-help`}
+                aria-describedby={`${amountId}-help${state.fieldErrors?.rankAmount?.length ? ` ${amountId}-amount-error` : ""}`}
                 aria-invalid={Boolean(state.fieldErrors?.rankAmount)}
               />
             </div>
@@ -150,7 +174,7 @@ export function ListingEntryForm({
             Enter any whole-rupee amount of at least 10 rupees. Minus and plus move to the previous
             or next 10-rupee amount.
           </span>
-          <FieldErrors errors={state.fieldErrors?.rankAmount} />
+          <FieldErrors id={amountId + "-amount-error"} errors={state.fieldErrors?.rankAmount} />
         </div>
 
         <button

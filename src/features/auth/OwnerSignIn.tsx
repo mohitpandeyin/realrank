@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
 import { completeSignIn, sendSignInCode } from "./sign-in-actions";
@@ -16,6 +16,20 @@ export function OwnerSignIn({ channels }: { channels: OtpChannel[] }) {
   const [error, verify, verifying] = useActionState(completeSignIn, "");
   const showCode = !editing && request.phone === phone && request.channel !== undefined;
   const pending = sending || verifying;
+  const phoneInput = useRef<HTMLInputElement>(null);
+  const codeInput = useRef<HTMLInputElement>(null);
+  const step = showCode ? request.channel : "phone";
+  const previousStep = useRef(step);
+  useEffect(() => {
+    if (previousStep.current === step) return;
+    previousStep.current = step;
+    if (step === "phone") {
+      phoneInput.current?.focus();
+    } else if (codeInput.current) {
+      codeInput.current.value = "";
+      codeInput.current.focus();
+    }
+  }, [step]);
 
   return showCode ? (
     <>
@@ -35,6 +49,7 @@ export function OwnerSignIn({ channels }: { channels: OtpChannel[] }) {
       <form action={verify} className={styles.rrForm}>
         <Field id="rr-owner-code" label="Verification code" error={error || undefined}>
           <Input
+            ref={codeInput}
             id="rr-owner-code"
             name="code"
             inputMode="numeric"
@@ -64,6 +79,7 @@ export function OwnerSignIn({ channels }: { channels: OtpChannel[] }) {
       <form action={send} className={styles.rrForm} onSubmit={() => setEditing(false)}>
         <Field id="rr-owner-mobile" label="Mobile number">
           <Input
+            ref={phoneInput}
             id="rr-owner-mobile"
             name="phone"
             type="tel"

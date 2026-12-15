@@ -22,6 +22,9 @@ export function PortfolioEditor({ entityId, item, options }: EditorProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const close = () => dialog.current?.close();
+  useEffect(() => {
+    if (open && dialog.current && !dialog.current.open) dialog.current.showModal();
+  }, [open]);
   return (
     <>
       <Button
@@ -30,7 +33,6 @@ export function PortfolioEditor({ entityId, item, options }: EditorProps) {
         onClick={() => {
           setSaved(false);
           setOpen(true);
-          dialog.current?.showModal();
         }}
       >
         {item ? "Edit draft" : "+ Add project"}

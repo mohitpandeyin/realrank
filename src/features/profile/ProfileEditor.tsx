@@ -21,8 +21,11 @@ export function ProfileEditor(props: EditorProps) {
   function open() {
     setEditing(true);
     setSaved(false);
-    dialog.current?.showModal();
   }
+
+  useEffect(() => {
+    if (editing && dialog.current && !dialog.current.open) dialog.current.showModal();
+  }, [editing]);
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {

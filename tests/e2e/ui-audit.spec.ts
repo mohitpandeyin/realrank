@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 test("public and transaction fallback routes have responsive gutters", async ({ page }) => {
@@ -91,12 +92,36 @@ test("seeded owner profile and project match the shared responsive flow", async 
         true,
       );
       for (const trigger of ["Edit profile", "+ Add project", "Account"]) {
-        await page.getByRole("button", { name: trigger, exact: true }).click();
+        const button = page.getByRole("button", { name: trigger, exact: true });
+        await button.focus();
+        await page.keyboard.press("Enter");
         const dialog = page.getByRole("dialog");
         await expect(dialog).toBeVisible();
         expect(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+        expect(
+          await dialog.evaluate(
+            (e) => e.contains(document.activeElement) && e !== document.activeElement,
+          ),
+        ).toBe(true);
+        const close = dialog.getByRole("button", { name: /^Close/ });
+        await expect(close).toBeFocused();
+        if (width === 375 || width === 1440) {
+          const audit = await new AxeBuilder({ page })
+            .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+            .analyze();
+          expect(
+            audit.violations.map(({ id, nodes }) => ({
+              id,
+              targets: nodes.map((node) => node.target),
+            })),
+            trigger + " at " + width,
+          ).toEqual([]);
+        }
+        await page.keyboard.press("Tab");
+        expect(await dialog.evaluate((e) => e.contains(document.activeElement))).toBe(true);
         await page.keyboard.press("Escape");
         await expect(dialog).toHaveCount(0);
+        await expect(button).toBeFocused();
       }
     }
     await page.getByRole("link", { name: "Position", exact: true }).click();
@@ -139,8 +164,18 @@ test("home opens Indore instead of a city chooser and remembers the city", async
   await expect(page.getByRole("dialog", { name: "Add your city to Realrank" })).toBeVisible();
   await expect(page.getByRole("searchbox", { name: "Search city or state" })).toBeVisible();
   if (process.env.RR_E2E_SEEDED === "1") {
-    await page.getByRole("searchbox", { name: "Search city or state" }).fill("Ujjain");
-    await page.getByRole("button", { name: /Ujjain/ }).click();
+    const search = page.getByRole("searchbox", { name: "Search city or state" });
+    if (await page.evaluate(() => innerWidth <= 680)) {
+      await expect(search).toHaveCSS("font-size", "16px");
+    }
+    await search.fill("Ujjain");
+    const city = page.getByRole("button", { name: /Ujjain/ });
+    await expect(city).toBeVisible();
+    await expect(page.getByText(/cit(y|ies) found. Choose a result/)).toBeVisible();
+    await search.press("Tab");
+    await expect(city).toBeFocused();
+    await city.press("Enter");
+    await expect(search).toBeFocused();
     await expect(page.getByRole("searchbox", { name: "Search city or state" })).toHaveValue(
       "Ujjain",
     );

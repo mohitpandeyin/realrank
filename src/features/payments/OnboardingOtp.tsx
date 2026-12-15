@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/Button";
 
 import { requestOnboardingCode, verifyOnboardingCode } from "./otp-actions";
@@ -21,6 +21,16 @@ export function OnboardingOtp({
   const [error, verifyAction, verifying] = useActionState(verifyOnboardingCode, "");
   const active = sendStatus.channel ?? initialChannel ?? undefined;
   const showCode = active !== undefined;
+  const codeInput = useRef<HTMLInputElement>(null);
+  const previousChannel = useRef(active);
+  useEffect(() => {
+    if (previousChannel.current === active) return;
+    previousChannel.current = active;
+    if (codeInput.current) {
+      codeInput.current.value = "";
+      codeInput.current.focus();
+    }
+  }, [active]);
 
   return (
     <>
@@ -41,6 +51,7 @@ export function OnboardingOtp({
         <form action={verifyAction} className={styles.rrOtpForm}>
           <label htmlFor="rr-otp-code">Verification code</label>
           <input
+            ref={codeInput}
             id="rr-otp-code"
             name="code"
             inputMode="numeric"

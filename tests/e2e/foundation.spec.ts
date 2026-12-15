@@ -83,6 +83,16 @@ test("listing entry reports server validation without reaching checkout", async 
   await expect(page.getByText("Enter an entity name with at least 2 characters.")).toBeVisible();
   await expect(page.getByText("Enter a valid 10-digit Indian mobile number.")).toBeVisible();
   await expect(page.getByText("Rank Amount must be at least ₹10.")).toBeVisible();
+  await expect(hero.getByLabel("Entity name", { exact: true })).toBeFocused();
+  await expect(hero.getByLabel("Entity name", { exact: true })).toHaveAccessibleDescription(
+    "Enter an entity name with at least 2 characters.",
+  );
+  await expect(
+    hero.getByLabel("Contact or WhatsApp number", { exact: true }),
+  ).toHaveAccessibleDescription("Enter a valid 10-digit Indian mobile number.");
+  await expect(hero.getByLabel("Rank Amount, minimum 10 rupees")).toHaveAccessibleDescription(
+    /Rank Amount must be at least ₹10/,
+  );
 });
 
 test("health endpoint exposes no operational detail", async ({ request }) => {

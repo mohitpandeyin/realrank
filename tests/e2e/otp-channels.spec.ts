@@ -12,13 +12,19 @@ test("WhatsApp is first and SMS is an explicit secondary option for sign-in", as
   await whatsapp.click();
   await expect(page.getByRole("heading", { name: "Enter verification code" })).toBeVisible();
   await expect(page.getByText(/code requested by WhatsApp/)).toBeVisible();
+  const code = page.getByLabel("Verification code");
+  await expect(code).toBeFocused();
+  await code.fill("123456");
   await expect(page.getByRole("button", { name: "Resend code" })).toBeVisible();
   await page.getByRole("button", { name: "Send by SMS" }).click();
   await expect(page.getByText(/code requested by SMS/)).toBeVisible();
+  await expect(code).toBeFocused();
+  await expect(code).toHaveValue("");
   await expect(page.getByRole("button", { name: "Send by WhatsApp" })).toBeVisible();
   await page.getByRole("button", { name: "Change", exact: true }).click();
   await expect(whatsapp).toBeVisible();
   await expect(sms).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Mobile number" })).toBeFocused();
 });
 
 test("paid onboarding keeps the payment-bound number and active channel on reload", async ({

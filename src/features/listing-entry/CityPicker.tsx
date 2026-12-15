@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { CatalogCity } from "@/server/db/queries/city-catalog";
 import styles from "./CityOpening.module.css";
 
@@ -12,6 +12,7 @@ export function CityPicker({
   onSelect: (slug: string) => void;
 }) {
   const id = useId();
+  const input = useRef<HTMLInputElement>(null);
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<CatalogCity | null>(null);
   const [result, setResult] = useState<{
@@ -49,6 +50,8 @@ export function CityPicker({
       </label>
       <input
         id={id}
+        ref={input}
+        aria-describedby={id + "-status"}
         type="search"
         autoComplete="off"
         placeholder="Search city or state"
@@ -67,7 +70,9 @@ export function CityPicker({
             <button
               type="button"
               key={city.slug}
-              onClick={() => {
+              onClick={(event) => {
+                // Keyboard activation removes this result; return to the search field.
+                if (event.detail === 0) input.current?.focus();
                 setSelected(city);
                 setSearch(city.name);
                 onSelect(city.slug);
@@ -83,11 +88,11 @@ export function CityPicker({
           ))}
         </div>
       )}
-      <small aria-live="polite">
+      <small id={id + "-status"} aria-live="polite">
         {isSelected
           ? selected?.status === "LIVE"
             ? "This city already has a live index."
-            : selected?.state
+            : [selected?.name, selected?.state].filter(Boolean).join(", ") + " selected."
           : query.length < 2
             ? "Enter at least two characters."
             : !current
@@ -96,7 +101,7 @@ export function CityPicker({
                 ? "City search is unavailable. Try again."
                 : !current.cities.length
                   ? "No cities found. Try another city or state."
-                  : ""}
+                  : `${current.cities.length} ${current.cities.length === 1 ? "city" : "cities"} found. Choose a result.`}
       </small>
     </div>
   );

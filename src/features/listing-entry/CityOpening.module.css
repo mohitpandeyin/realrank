@@ -135,6 +135,10 @@
   .dialog {
     padding: 20px;
   }
+
+  .cityPicker input {
+    font-size: 16px;
+  }
 }
 .kicker {
   display: block;
