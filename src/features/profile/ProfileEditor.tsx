@@ -1,11 +1,12 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { X } from "lucide-react";
+import { Camera, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Textarea } from "@/components/ui/Field";
 import { ProfileAvatar } from "./ProfileAvatar";
-import { maxProfilePhotoBytes, profilePhotoTypes, profilePhotoUrl } from "./photo";
+import { maxProfilePhotoSourceBytes, profilePhotoTypes, profilePhotoUrl } from "./photo";
+import { ProfilePhotoCrop } from "./ProfilePhotoCrop";
 import { saveProfile } from "./actions";
 import styles from "./Profile.module.css";
 
@@ -84,6 +85,9 @@ function EditForm({
   complete,
 }: EditorProps & { dismiss: () => void; complete: () => void }) {
   const [photo, setPhoto] = useState<{ file: File; url: string }>();
+  const picker = useRef<HTMLInputElement>(null);
+  const choosePhoto = useRef<HTMLButtonElement>(null);
+  const [cropSource, setCropSource] = useState<File>();
   const [removePhoto, setRemovePhoto] = useState(false);
   const [photoError, setPhotoError] = useState("");
   const savedPhoto = profilePhotoUrl(profile.id, profile.logo_object_key);
@@ -109,7 +113,14 @@ function EditForm({
   }, [result.saved, complete]);
 
   return (
-    <form action={action} className={styles.rrEditForm} aria-busy={pending}>
+    <form
+      action={action}
+      className={styles.rrEditForm}
+      aria-busy={pending}
+      onSubmit={(event) => {
+        if (cropSource) event.preventDefault();
+      }}
+    >
       <div className={styles.rrDialogHead}>
         <h2 id="rr-edit-profile-title">Edit profile</h2>
         <button
@@ -125,37 +136,52 @@ function EditForm({
       <div className={styles.rrPhotoEdit}>
         <ProfileAvatar name={name} src={photo ? photo.url : removePhoto ? undefined : savedPhoto} />
         <div className={styles.rrPhotoFields}>
-          <Field id="rr-edit-photo" label="Profile photo" help="JPEG, PNG or WebP up to 3 MB.">
-            <Input
-              id="rr-edit-photo"
-              type="file"
-              accept={profilePhotoTypes.join(",")}
-              aria-describedby="rr-edit-photo-help"
-              disabled={pending}
-              onChange={(event) => {
-                const file = event.currentTarget.files?.[0];
-                event.currentTarget.value = "";
-                if (!file) return;
-                if (
-                  !file.size ||
-                  file.size > maxProfilePhotoBytes ||
-                  (file.type && !profilePhotoTypes.includes(file.type))
-                ) {
-                  setPhotoError("Choose a JPEG, PNG or WebP photo up to 3 MB.");
-                  return;
-                }
-                setPhotoError("");
-                setRemovePhoto(false);
-                setPhoto({ file, url: URL.createObjectURL(file) });
-              }}
-            />
-          </Field>
-          {photo && <small role="status">{photo.file.name}</small>}
+          <strong>Profile photo</strong>
+          <p id="rr-edit-photo-help">JPEG, PNG or WebP up to 8 MB.</p>
+          <input
+            ref={picker}
+            hidden
+            type="file"
+            aria-label="Profile photo file"
+            accept={profilePhotoTypes.join(",")}
+            disabled={pending || !!cropSource}
+            onChange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              event.currentTarget.value = "";
+              if (!file) return;
+              if (
+                !file.size ||
+                file.size > maxProfilePhotoSourceBytes ||
+                (file.type && !profilePhotoTypes.includes(file.type))
+              ) {
+                setPhotoError("Choose a JPEG, PNG or WebP image up to 8 MB.");
+                return;
+              }
+              setPhotoError("");
+              setCropSource(file);
+            }}
+          />
+          <Button
+            ref={choosePhoto}
+            type="button"
+            aria-describedby="rr-edit-photo-help"
+            disabled={pending}
+            aria-disabled={!!cropSource || undefined}
+            onClick={() => picker.current?.click()}
+          >
+            <Camera size={16} aria-hidden="true" />{" "}
+            {photo || (savedPhoto && !removePhoto) ? "Change photo" : "Choose photo"}
+          </Button>
+          {photo && (
+            <small role="status" className={styles.rrPhotoStatus}>
+              Photo ready to save
+            </small>
+          )}
           {(photo || savedPhoto) && (
             <button
               type="button"
               className={styles.rrPhotoAction}
-              disabled={pending}
+              disabled={pending || !!cropSource}
               onClick={() => {
                 setPhotoError("");
                 if (photo) setPhoto(undefined);
@@ -176,6 +202,21 @@ function EditForm({
           )}
         </div>
       </div>
+      {cropSource && (
+        <ProfilePhotoCrop
+          file={cropSource}
+          onApply={(file) => {
+            setPhoto({ file, url: URL.createObjectURL(file) });
+            setRemovePhoto(false);
+            setCropSource(undefined);
+            choosePhoto.current?.focus();
+          }}
+          onCancel={() => {
+            setCropSource(undefined);
+            choosePhoto.current?.focus();
+          }}
+        />
+      )}
       <Field id="rr-edit-name" label="Business name">
         <Input
           id="rr-edit-name"
@@ -235,7 +276,11 @@ function EditForm({
         <Button type="button" onClick={dismiss} disabled={pending}>
           Cancel
         </Button>
-        <Button variant="primary" type="submit" disabled={pending || !selected.length}>
+        <Button
+          variant="primary"
+          type="submit"
+          disabled={pending || !!cropSource || !selected.length}
+        >
           {pending ? "Saving…" : "Save changes"}
         </Button>
       </div>

@@ -108,14 +108,42 @@ test("seeded owner profile and project match the shared responsive flow", async 
         if (trigger === "Edit profile" && (width === 375 || width === 1440)) {
           const { default: sharp } = await import("sharp");
           const png = await sharp({
-            create: { width: 8, height: 8, channels: 3, background: "#a34b30" },
+            create: { width: 16, height: 8, channels: 3, background: "#a34b30" },
           })
             .png()
             .toBuffer();
           await dialog
-            .getByLabel("Profile photo")
+            .getByLabel("Profile photo file")
             .setInputFiles({ name: "profile-preview.png", mimeType: "image/png", buffer: png });
+          const crop = dialog.getByRole("region", { name: "Adjust photo" });
+          const preview = crop.locator("canvas");
+          await expect(preview).toBeFocused();
+          expect(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+          await expect(dialog.getByRole("button", { name: "Save changes" })).toBeDisabled();
+          await preview.press("ArrowRight");
+          const zoom = crop.getByRole("slider", { name: "Zoom" });
+          await zoom.press("ArrowRight");
+          await expect(zoom).toHaveValue("1.05");
+          await crop.getByRole("button", { name: "Fit whole image" }).click();
+          await expect(zoom).toBeDisabled();
+          const alpha = () =>
+            preview.evaluate(
+              (canvas: HTMLCanvasElement) =>
+                canvas.getContext("2d")?.getImageData(20, 200, 1, 1).data[3],
+            );
+          await expect.poll(alpha).toBe(255);
+          await crop.getByRole("button", { name: "Rotate" }).click();
+          await expect.poll(alpha).toBe(0);
+          await crop.getByRole("button", { name: "Use photo" }).click();
           await expect(dialog.locator('img[src^="blob:"]')).toBeVisible();
+          await expect(dialog.getByRole("button", { name: "Save changes" })).toBeEnabled();
+          await expect
+            .poll(() =>
+              dialog
+                .locator('img[src^="blob:"]')
+                .evaluate((image: HTMLImageElement) => [image.naturalWidth, image.naturalHeight]),
+            )
+            .toEqual([400, 400]);
           await dialog.getByRole("button", { name: "Discard selected photo" }).click();
           await expect(dialog.locator('img[src^="blob:"]')).toHaveCount(0);
           await close.focus();

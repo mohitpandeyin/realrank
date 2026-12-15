@@ -1,4 +1,7 @@
-export const maxProfilePhotoBytes = 3 * 1024 * 1024;
+export const maxProfilePhotoSourceBytes = 8 * 1024 * 1024;
+export const maxProfilePhotoBytes = 1024 * 1024;
+export const maxStoredProfilePhotoBytes = 200 * 1024;
+export const profilePhotoSize = 400;
 export const profilePhotoTypes = ["image/jpeg", "image/png", "image/webp"];
 
 export function profilePhotoKey(id: string, version: string) {

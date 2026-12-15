@@ -1,6 +1,11 @@
 import { randomUUID } from "node:crypto";
 import sharp from "sharp";
-import { profilePhotoKey, profilePhotoUrl } from "@/features/profile/photo";
+import {
+  maxProfilePhotoBytes,
+  maxStoredProfilePhotoBytes,
+  profilePhotoKey,
+  profilePhotoUrl,
+} from "@/features/profile/photo";
 import { canReadProfilePhoto, ownerProfiles, saveOwnerProfile } from "@/server/db/queries/profiles";
 import { prepareProfilePhoto } from "@/server/media/profile-photo";
 import { expect, it } from "vitest";
@@ -102,7 +107,11 @@ it("resizes profile photos and rejects unsupported image contents", async () => 
     .toBuffer();
   const photo = await prepareProfilePhoto(new File([new Uint8Array(input)], "photo.png"));
   const metadata = await sharp(photo).metadata();
-  expect(metadata).toMatchObject({ format: "webp", width: 512, height: 256 });
+  expect(metadata).toMatchObject({ format: "webp", width: 400, height: 200 });
+  expect(photo.byteLength).toBeLessThanOrEqual(maxStoredProfilePhotoBytes);
+  await expect(
+    prepareProfilePhoto(new File([new Uint8Array(maxProfilePhotoBytes + 1)], "large.png")),
+  ).rejects.toThrow("Invalid photo size");
   expect(metadata.exif).toBeUndefined();
   await expect(prepareProfilePhoto(new File(["<svg />"], "photo.png"))).rejects.toThrow();
 });

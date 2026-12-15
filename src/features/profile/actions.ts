@@ -46,7 +46,7 @@ export async function saveProfile(_state: SaveState, formData: FormData): Promis
         return { error: "You don’t have access to edit this profile." };
       if (photo instanceof File) {
         const image = await prepareProfilePhoto(photo).catch(() => null);
-        if (!image) return { error: "Choose a JPEG, PNG or WebP photo up to 3 MB." };
+        if (!image) return { error: "We couldn’t process the photo. Choose and adjust it again." };
         try {
           photoKey = await storeProfilePhoto(id, image);
         } catch {

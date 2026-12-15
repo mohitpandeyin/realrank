@@ -3,7 +3,13 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { DeleteObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import sharp from "sharp";
-import { maxProfilePhotoBytes, profilePhotoKey, profilePhotoUrl } from "@/features/profile/photo";
+import {
+  maxProfilePhotoBytes,
+  maxStoredProfilePhotoBytes,
+  profilePhotoKey,
+  profilePhotoSize,
+  profilePhotoUrl,
+} from "@/features/profile/photo";
 import { privateMediaStorage } from "./private-storage";
 
 export async function prepareProfilePhoto(file: File) {
@@ -17,11 +23,21 @@ export async function prepareProfilePhoto(file: File) {
   if (format !== "jpeg" && format !== "png" && format !== "webp")
     throw new Error("Invalid photo format");
 
-  return image
+  const optimized = await image
+    .clone()
     .rotate()
-    .resize(512, 512, { fit: "inside", withoutEnlargement: true })
-    .webp()
+    .resize(profilePhotoSize, profilePhotoSize, { fit: "inside", withoutEnlargement: true })
+    .webp({ quality: 82 })
     .toBuffer();
+  if (optimized.length <= maxStoredProfilePhotoBytes) return optimized;
+
+  const compact = await image
+    .rotate()
+    .resize(192, 192, { fit: "inside", withoutEnlargement: true })
+    .webp({ quality: 75 })
+    .toBuffer();
+  if (compact.length > maxStoredProfilePhotoBytes) throw new Error("Profile photo is too large");
+  return compact;
 }
 
 export async function storeProfilePhoto(id: string, image: Buffer) {

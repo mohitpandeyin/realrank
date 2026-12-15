@@ -340,13 +340,80 @@
 
 .rrPhotoFields {
   min-width: 0;
-  overflow-wrap: anywhere;
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: var(--rr-space-1);
 }
 
-.rrPhotoFields input {
-  width: 100%;
+.rrPhotoFields p,
+.rrPhotoStatus,
+.rrPhotoCrop p:not(.rrError) {
+  color: var(--rr-color-muted);
+  font-size: var(--rr-font-size-3);
+}
+
+.rrPhotoFields button,
+.rrCropControls button {
+  gap: var(--rr-space-2);
+}
+
+.rrPhotoCrop {
+  display: grid;
+  gap: var(--rr-space-3);
   min-width: 0;
-  max-width: 100%;
+  border-top: 1px solid var(--rr-color-line);
+  padding-block: var(--rr-space-3);
+}
+
+.rrPhotoCrop h3 {
+  margin: 0;
+}
+
+.rrCropPreview {
+  display: block;
+  justify-self: center;
+  width: min(100%, 232px);
+  height: auto;
+  border-radius: var(--rr-radius-2);
+  background: var(--rr-color-page);
+  touch-action: none;
+  cursor: grab;
+}
+
+.rrCropPreview[data-fit="true"] {
+  touch-action: auto;
+  cursor: default;
+}
+
+.rrCropControls,
+.rrCropButtons {
+  display: flex;
+  gap: var(--rr-space-2);
+  flex-wrap: wrap;
+}
+
+.rrCropControls label {
+  flex: 1 0 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--rr-space-3);
+}
+
+.rrCropControls input {
+  min-width: 0;
+  flex: 1;
+  min-height: var(--rr-control-min);
+  accent-color: var(--rr-color-action-strong);
+}
+
+.rrCropControls button[aria-pressed="true"] {
+  background: var(--rr-color-action-tint);
+  border-color: var(--rr-color-action-strong);
+}
+
+.rrCropButtons {
+  justify-content: flex-end;
 }
 
 .rrPhotoAction {
