@@ -1,5 +1,7 @@
+import { sql } from "drizzle-orm";
 import {
   bigint,
+  foreignKey,
   boolean,
   date,
   index,
@@ -42,6 +44,8 @@ export const portfolioItems = pgTable(
     title: text("title").notNull(),
     publicSlug: text("public_slug").notNull(),
     featuredOrder: smallint("featured_order"),
+    revisionOfId: uuid("revision_of_id"),
+    submittedForReviewAt: timestampTz("submitted_for_review_at"),
     primaryCategoryId: uuid("primary_category_id").references(() => categories.id, {
       onDelete: "restrict",
     }),
@@ -92,6 +96,15 @@ export const portfolioItems = pgTable(
   },
   (table) => [
     uniqueIndex("portfolio_items_entity_slug_unique").on(table.entityId, table.publicSlug),
+    uniqueIndex("portfolio_items_entity_id_id_unique").on(table.entityId, table.id),
+    foreignKey({
+      columns: [table.entityId, table.revisionOfId],
+      foreignColumns: [table.entityId, table.id],
+      name: "portfolio_revision_parent",
+    }).onDelete("cascade"),
+    uniqueIndex("portfolio_one_open_revision")
+      .on(table.revisionOfId)
+      .where(sql`${table.revisionOfId} IS NOT NULL AND ${table.publicationStatus} = 'DRAFT'`),
     index("portfolio_items_entity_publication_idx").on(
       table.entityId,
       table.publicationStatus,

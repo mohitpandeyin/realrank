@@ -22,12 +22,13 @@ type QueueEntry = {
   entity_name: string;
   city: string | null;
   submitted: string;
+  revision: boolean;
 };
 
 const reviewFields = sql`p.id, p.title, e.public_name AS entity_name,
   (SELECT c.canonical_name FROM portfolio_item_cities pc JOIN cities c ON c.id = pc.city_id
     WHERE pc.portfolio_item_id = p.id AND pc.is_primary) AS city,
-  p.submitted_for_review_at::text AS submitted`;
+  p.submitted_for_review_at::text AS submitted, p.revision_of_id IS NOT NULL AS revision`;
 
 export async function projectsAwaitingReview(staffId: string) {
   const result = await getDatabase().execute<QueueEntry>(sql`
@@ -48,10 +49,27 @@ export async function projectForReview(staffId: string, projectId: string) {
       price_context: string | null;
       purpose: string | null;
       photos: string[];
+      originalSlug: string | null;
+      entitySlug: string;
+      category: string | null;
+      propertyType: string | null;
+      configuration: string | null;
+      area: string | null;
+      areaUnit: string | null;
+      landUses: string[];
     }
   >(sql`
     SELECT ${reviewFields}, p.description, p.locality, p.price_amount_paise AS price,
       p.price_context, p.listing_purpose AS purpose,
+      e.public_slug AS "entitySlug",
+      (SELECT public_slug FROM portfolio_items WHERE id = p.revision_of_id) AS "originalSlug",
+      (SELECT public_name FROM categories WHERE id = p.primary_category_id) AS category,
+      (SELECT public_name FROM property_types WHERE id = p.property_type_id) AS "propertyType",
+      (p.residential_room_count::text || p.residential_configuration_kind ||
+        CASE WHEN p.residential_room_count_plus THEN '+' ELSE '' END) AS configuration,
+      p.original_area_value AS area, p.original_area_unit AS "areaUnit",
+      ARRAY(SELECT lu.public_name FROM portfolio_item_land_uses u JOIN land_use_types lu
+        ON lu.id = u.land_use_type_id WHERE u.portfolio_item_id = p.id ORDER BY lu.display_order) AS "landUses",
       ARRAY(SELECT m.id FROM portfolio_item_media m
         WHERE m.portfolio_item_id = p.id AND m.moderation_status IN ('PENDING', 'APPROVED')
           AND m.storage_object_key LIKE 'portfolio/%'
@@ -97,16 +115,22 @@ export async function decideProjectReview(
       SELECT e.id FROM entities e JOIN portfolio_items p ON p.entity_id = e.id
       WHERE p.id = ${projectId}::uuid FOR SHARE OF e
     `);
-    const project = await tx.execute(sql`
-      SELECT p.id FROM portfolio_items p
+    const project = await tx.execute<{ revision_of_id: string | null }>(sql`
+      SELECT p.revision_of_id FROM portfolio_items p
       WHERE p.id = ${projectId}::uuid AND ${pending}
         AND p.submitted_for_review_at = ${submitted}::timestamptz FOR UPDATE OF p
     `);
     if (!project.rows.length) return false;
     await tx.execute(sql`SELECT set_config('realrank.portfolio_reviewer', ${staffId}, true)`);
-    await tx.execute(sql`
-      SELECT rr_review_portfolio_item(${projectId}::uuid, ${decision}, ${reason}, ${selection})
-    `);
+    if (project.rows[0].revision_of_id && decision === "APPROVE") {
+      await tx.execute(
+        sql`SELECT rr_approve_portfolio_revision(${projectId}::uuid, ${reason}, ${selection})`,
+      );
+    } else {
+      await tx.execute(
+        sql`SELECT rr_review_portfolio_item(${projectId}::uuid, ${decision}, ${reason}, ${selection})`,
+      );
+    }
     return true;
   });
 }

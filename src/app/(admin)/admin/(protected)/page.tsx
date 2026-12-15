@@ -36,7 +36,12 @@ export default async function AdminQueuePage({
             <li key={project.id}>
               <Link href={`/admin/review/${project.id}`}>{project.title}</Link>
               <p>
-                {[project.entity_name, project.city, dateFormat.format(new Date(project.submitted))]
+                {[
+                  project.revision ? "Published project update" : null,
+                  project.entity_name,
+                  project.city,
+                  dateFormat.format(new Date(project.submitted)),
+                ]
                   .filter(Boolean)
                   .join(" · ")}
               </p>

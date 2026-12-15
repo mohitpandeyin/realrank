@@ -14,17 +14,19 @@ export function ReviewForm({
   id,
   submitted,
   photos,
+  revision,
 }: {
   id: string;
   submitted: string;
   photos: string[];
+  revision?: boolean;
 }) {
   const [state, submit, pending] = useActionState(reviewProject.bind(null, id, submitted), {});
   return (
     <form className={styles.form} action={submit}>
       {photos.length > 0 && (
         <fieldset className={reviewStyles.photos}>
-          <legend>Photos to publish</legend>
+          <legend>{revision ? "New photos to publish" : "Photos to publish"}</legend>
           <div className={reviewStyles.grid}>
             {photos.map((id, index) => (
               <label key={id}>
@@ -63,7 +65,7 @@ export function ReviewForm({
           Return to owner
         </Button>
         <Button type="submit" variant="primary" name="decision" value="APPROVE" disabled={pending}>
-          Approve and publish
+          {revision ? "Approve changes" : "Approve and publish"}
         </Button>
       </div>
     </form>

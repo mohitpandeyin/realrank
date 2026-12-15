@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { can } from "@/features/auth/policy";
@@ -46,6 +47,9 @@ export async function reviewProject(
         "The review couldn’t be saved. Refresh the page and check that the project is still eligible.",
     };
   }
+  revalidatePath("/manage");
+  revalidatePath("/entity/[entitySlug]", "page");
+  revalidatePath("/entity/[entitySlug]/portfolio/[itemSlug]", "page");
   redirect(
     decision === "APPROVE" ? "/admin?review=published" : "/admin?review=returned",
     "replace",

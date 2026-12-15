@@ -15,6 +15,9 @@ function acceptsPhotos(ownerId: string, itemId: string) {
     p.id = ${itemId}::uuid AND e.owner_account_id = ${ownerId}::uuid
     AND p.publication_status = 'DRAFT' AND p.moderation_status = 'PENDING'
     AND p.submitted_for_review_at IS NULL
+    AND (p.revision_of_id IS NULL OR EXISTS (SELECT 1 FROM portfolio_items original
+      WHERE original.id = p.revision_of_id AND original.publication_status = 'PUBLISHED'
+        AND original.moderation_status = 'APPROVED'))
   `;
 }
 
@@ -29,7 +32,7 @@ export async function startPhotoUpload(
   const result = await getDatabase().execute(sql`
     SELECT 1 FROM portfolio_items p JOIN entities e ON e.id = p.entity_id
     WHERE ${acceptsPhotos(ownerId, itemId)}
-      AND (SELECT count(*) FROM portfolio_item_media WHERE portfolio_item_id = p.id) < ${maxPhotos}
+      AND (SELECT count(*) FROM portfolio_item_media WHERE portfolio_item_id IN (p.id, p.revision_of_id)) < ${maxPhotos}
   `);
   if (!result.rows.length) return { error: "This draft cannot accept more photos." } as const;
   const uploadId = randomUUID();
@@ -68,6 +71,13 @@ export async function finishPhotoUpload(ownerId: string, itemId: string, uploadI
     `)
     ).rows;
     if (media.some(({ storage_object_key }) => storage_object_key === displayKey)) return null;
+    const totalSlots = (
+      await tx.execute<{ count: number }>(sql`
+      SELECT count(*)::int AS count FROM portfolio_item_media m WHERE m.portfolio_item_id IN
+        (SELECT p.revision_of_id FROM portfolio_items p WHERE p.id = ${itemId}::uuid)
+    `)
+    ).rows[0].count;
+    if (media.length + totalSlots >= maxPhotos) return "A project can have up to 10 photos.";
     const used = new Set(media.map(({ display_order }) => display_order));
     const order = Array.from({ length: maxPhotos }, (_, i) => i + 1).find((n) => !used.has(n));
     if (!order) return "A project can have up to 10 photos.";

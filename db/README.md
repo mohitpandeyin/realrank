@@ -23,6 +23,7 @@ This directory contains the pre-build PostgreSQL contract for Realrank. It targe
 16. `0016_staff_payment_review.sql` — immutable payment-review evidence.
 17. `0017_staff_city_review.sql` — city catalogue decisions.
 18. `0018_staff_lifecycle.sql` — staff access and session lifecycle.
+19. `0019_portfolio_revisions.sql` — private revisions of published portfolio items, atomic approval into canonical items.
 
 The sequence is additive: later migrations add tables, constraints, indexes, functions and views. They do not rename or drop customer data. A legacy import must retain its original values in the dedicated legacy columns until owners confirm ambiguous mappings.
 

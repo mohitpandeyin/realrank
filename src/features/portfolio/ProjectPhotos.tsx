@@ -6,7 +6,15 @@ import { maxPhotoBytes, maxPhotos, photoTypes } from "./photo-limits";
 import { SubmitProject } from "./SubmitProject";
 import styles from "./Portfolio.module.css";
 
-export function ProjectPhotos({ itemId, count }: { itemId: string; count: number }) {
+export function ProjectPhotos({
+  itemId,
+  count,
+  revision,
+}: {
+  itemId: string;
+  count: number;
+  revision?: boolean;
+}) {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState("");
   async function upload(event: ChangeEvent<HTMLInputElement>) {
@@ -66,10 +74,10 @@ export function ProjectPhotos({ itemId, count }: { itemId: string; count: number
         onChange={upload}
       />
       <small>
-        {count} of {maxPhotos} photos
+        {count} of {maxPhotos} photos{revision ? " (including existing photos)" : ""}
       </small>
       <small role="status">{result}</small>
-      <SubmitProject id={itemId} disabled={busy} />
+      <SubmitProject id={itemId} disabled={busy} revision={revision} />
     </div>
   );
 }

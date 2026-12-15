@@ -4,7 +4,11 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { ownerCookie, readOwnerSession } from "@/server/auth/paid-onboarding";
-import { savePortfolioDraft, submitPortfolioDraft } from "@/server/db/queries/portfolio";
+import {
+  savePortfolioDraft,
+  submitPortfolioDraft,
+  setPortfolioFeature,
+} from "@/server/db/queries/portfolio";
 import { isPaymentToken } from "@/server/payments/session-token";
 import { startPhotoUpload, finishPhotoUpload } from "@/server/media/portfolio-photos";
 import { maxPhotoBytes, photoTypes } from "./photo-limits";
@@ -114,5 +118,33 @@ export async function attachPhoto(itemId: string, uploadId: string): Promise<{ e
     return {};
   } catch {
     return { error: "This photo could not be processed. Check the image and try again." };
+  }
+}
+
+export async function featureProject(
+  entityId: string,
+  itemId: string,
+  _state: { error?: string; saved?: boolean },
+  form: FormData,
+): Promise<{ error?: string; saved?: boolean }> {
+  const token = (await cookies()).get(ownerCookie)?.value;
+  const owner = isPaymentToken(token) ? await readOwnerSession(token) : null;
+  const input = z
+    .object({ entityId: z.uuid(), itemId: z.uuid(), position: z.enum(["", "1", "2", "3"]) })
+    .safeParse({ entityId, itemId, position: form.get("position") });
+  if (!owner || !input.success) return { error: "Sign in again to manage featured projects." };
+  try {
+    const error = await setPortfolioFeature(
+      owner.id,
+      entityId,
+      itemId,
+      input.data.position ? Number(input.data.position) : null,
+    );
+    if (error) return { error };
+    revalidatePath("/manage");
+    revalidatePath("/entity/[entitySlug]", "page");
+    return { saved: true };
+  } catch {
+    return { error: "Couldn’t update featured projects. Try again." };
   }
 }

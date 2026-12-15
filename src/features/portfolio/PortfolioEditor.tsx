@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { X } from "lucide-react";
+import { Pencil, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Textarea } from "@/components/ui/Field";
 import type { PortfolioItem } from "@/server/db/queries/portfolio";
@@ -11,56 +11,155 @@ import {
   roomConfigurations,
   type PortfolioOptions,
 } from "./details";
-import { saveProject } from "./actions";
+import { featureProject, saveProject } from "./actions";
 import styles from "./Portfolio.module.css";
 
-type EditorProps = { entityId: string; item?: PortfolioItem; options: PortfolioOptions };
+type EditorProps = {
+  entityId: string;
+  item?: PortfolioItem;
+  options: PortfolioOptions;
+  publishedItem?: PortfolioItem;
+};
 
-export function PortfolioEditor({ entityId, item, options }: EditorProps) {
+export function PortfolioEditor({ entityId, item, options, publishedItem }: EditorProps) {
   const [open, setOpen] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [featuredSaved, setFeaturedSaved] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const close = () => dialog.current?.close();
+  const label = publishedItem ? "Edit project" : item ? "Edit draft" : "+ Add project";
+  const reviewing = Boolean(publishedItem && item?.revisionOfId && item.submitted);
+  function openEditor() {
+    setSaved(false);
+    setFeaturedSaved(false);
+    setOpen(true);
+  }
   useEffect(() => {
     if (open && dialog.current && !dialog.current.open) dialog.current.showModal();
   }, [open]);
   return (
     <>
-      <Button
-        ref={trigger}
-        type="button"
-        onClick={() => {
-          setSaved(false);
-          setOpen(true);
-        }}
-      >
-        {item ? "Edit draft" : "+ Add project"}
-      </Button>
-      {saved && <span role="status">Draft saved.</span>}
+      {publishedItem ? (
+        <button
+          ref={trigger}
+          type="button"
+          className={styles.itemEdit}
+          aria-label={label + ": " + publishedItem.title}
+          onClick={openEditor}
+        >
+          <Pencil size={14} aria-hidden="true" /> Edit
+        </button>
+      ) : (
+        <Button ref={trigger} type="button" onClick={openEditor}>
+          {label}
+        </Button>
+      )}
+      {saved && (
+        <span role="status">{publishedItem ? "Changes saved as draft." : "Draft saved."}</span>
+      )}
+      {featuredSaved && <span role="status">Featured position saved.</span>}
       <dialog
         ref={dialog}
         className={styles.dialog}
-        aria-label={item ? "Edit draft" : "Add project"}
+        aria-label={publishedItem ? "Edit project" : item ? "Edit draft" : "Add project"}
         onClose={() => {
           setOpen(false);
           trigger.current?.focus();
         }}
       >
         {open && (
-          <ProjectForm
-            entityId={entityId}
-            item={item}
-            options={options}
-            cancel={close}
-            done={() => {
-              setSaved(true);
-              close();
-            }}
-          />
+          <>
+            {reviewing ? (
+              <>
+                <div className={styles.heading}>
+                  <h2>Edit project</h2>
+                  <button
+                    type="button"
+                    className={styles.closeDialog}
+                    aria-label="Close portfolio editor"
+                    onClick={close}
+                  >
+                    <X size={19} aria-hidden="true" />
+                  </button>
+                </div>
+                <p className={styles.muted}>
+                  Changes are in review. Your approved project remains visible.
+                </p>
+              </>
+            ) : (
+              <ProjectForm
+                entityId={entityId}
+                item={item}
+                options={options}
+                published={Boolean(publishedItem)}
+                cancel={close}
+                done={() => {
+                  setSaved(true);
+                  close();
+                }}
+              />
+            )}
+            {publishedItem && (
+              <FeaturePosition
+                entityId={entityId}
+                item={publishedItem}
+                done={() => {
+                  setFeaturedSaved(true);
+                  close();
+                }}
+              />
+            )}
+          </>
         )}
       </dialog>
     </>
+  );
+}
+
+function FeaturePosition({
+  entityId,
+  item,
+  done,
+}: {
+  entityId: string;
+  item: PortfolioItem;
+  done: () => void;
+}) {
+  const [state, action, pending] = useActionState(featureProject.bind(null, entityId, item.id), {});
+  const id = "featured-" + item.id;
+  useEffect(() => {
+    // Moving a keyed grid card can remove a native dialog from the top layer.
+    // Complete the edit explicitly and return focus to the relocated trigger.
+    if (state.saved) done();
+  }, [state.saved, done]);
+  return (
+    <form action={action} className={styles.featureForm}>
+      <Field
+        id={id}
+        label="Featured on profile"
+        help="Show up to three published projects first. This does not affect Realrank Index."
+      >
+        <select
+          key={item.featuredOrder ?? "none"}
+          id={id}
+          name="position"
+          defaultValue={item.featuredOrder ?? ""}
+          className={styles.select}
+          aria-describedby={id + "-help"}
+          disabled={pending}
+        >
+          <option value="">Not featured</option>
+          <option value="1">Position 1</option>
+          <option value="2">Position 2</option>
+          <option value="3">Position 3</option>
+        </select>
+      </Field>
+      <Button type="submit" disabled={pending}>
+        {pending ? "Saving…" : "Save featured position"}
+      </Button>
+      {state.error && <small role="alert">{state.error}</small>}
+    </form>
   );
 }
 
@@ -68,12 +167,14 @@ function ProjectForm({
   entityId,
   item,
   options,
+  published,
   cancel,
   done,
 }: {
   options: PortfolioOptions;
   entityId: string;
   item?: PortfolioItem;
+  published: boolean;
   cancel: () => void;
   done: () => void;
 }) {
@@ -95,7 +196,7 @@ function ProjectForm({
   return (
     <form action={action} className={styles.form} aria-busy={pending}>
       <div className={styles.heading}>
-        <h2>{item ? "Edit draft" : "New portfolio item"}</h2>
+        <h2>{published ? "Edit project" : item ? "Edit draft" : "New portfolio item"}</h2>
         <button
           className={styles.closeDialog}
           type="button"
@@ -105,6 +206,11 @@ function ProjectForm({
           <X size={19} aria-hidden="true" />
         </button>
       </div>
+      {published && (
+        <small className={styles.muted}>
+          Your approved project stays visible until changes are reviewed.
+        </small>
+      )}
       <input type="hidden" name="entityId" value={entityId} />
       <input type="hidden" name="id" value={item?.id ?? ""} />
       <Field id={prefix + "-title"} label="Project title">
@@ -310,7 +416,7 @@ function ProjectForm({
           Cancel
         </Button>
         <Button variant="primary" type="submit" disabled={pending}>
-          {pending ? "Saving…" : "Save draft"}
+          {pending ? "Saving…" : published ? "Save changes as draft" : "Save draft"}
         </Button>
       </div>
     </form>

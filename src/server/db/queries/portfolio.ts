@@ -13,6 +13,10 @@ const fields = (ownerView = false) => sql`
   SELECT pi.id, pi.public_slug AS slug, pi.title, pi.description, pi.locality,
     pi.price_amount_paise AS price, pi.price_context AS price_context, pi.last_updated_at::text AS updated,
     pi.primary_category_id AS "categoryId", pi.property_type_id AS "typeId",
+    (SELECT code FROM categories WHERE id = pi.primary_category_id) AS "categoryCode",
+    pi.featured_order AS "featuredOrder",
+    ${ownerView ? sql`pi.revision_of_id` : sql`NULL`} AS "revisionOfId",
+    ${ownerView ? sql`(SELECT count(*)::int FROM portfolio_item_media m WHERE m.portfolio_item_id IN (pi.id, pi.revision_of_id))` : sql`0`} AS "photoCount",
     (SELECT public_name FROM categories WHERE id = pi.primary_category_id) AS "categoryName",
     (SELECT public_name FROM property_types WHERE id = pi.property_type_id) AS "typeName",
     (pi.residential_room_count::text || pi.residential_configuration_kind ||
@@ -60,6 +64,10 @@ export type PortfolioItem = {
   landUseIds: string[];
   landUseNames: string[];
   categoryName: string | null;
+  categoryCode: string | null;
+  featuredOrder: number | null;
+  revisionOfId: string | null;
+  photoCount: number;
   typeName: string | null;
   categoryId: string | null;
   typeId: string | null;
@@ -73,7 +81,7 @@ export async function publicPortfolio(entityId: string) {
   return (
     await getDatabase().execute<PortfolioItem>(sql`
     ${fields()} WHERE e.id = ${entityId}::uuid AND ${published}
-    ORDER BY pi.featured_order NULLS LAST, pi.last_updated_at DESC, pi.id
+    ORDER BY pi.featured_order NULLS LAST, pi.published_at DESC, pi.id
   `)
   ).rows;
 }
@@ -91,7 +99,7 @@ export async function ownerPortfolio(ownerId: string, entityId: string) {
     await getDatabase().execute<PortfolioItem>(sql`
     ${fields(true)} WHERE e.owner_account_id = ${ownerId}::uuid AND e.id = ${entityId}::uuid
       AND pi.publication_status NOT IN ('ARCHIVED', 'WITHDRAWN')
-    ORDER BY pi.featured_order NULLS LAST, pi.last_updated_at DESC, pi.id
+    ORDER BY pi.featured_order NULLS LAST, coalesce(pi.published_at, pi.last_updated_at) DESC, pi.id
   `)
   ).rows;
 }
@@ -211,8 +219,41 @@ export async function savePortfolioDraft(
       input.area && unit
         ? sql`round(${input.area}::numeric * ${unit.factor}::numeric, 6)`
         : sql`NULL`;
-    const itemId = input.id || randomUUID();
-    if (!input.id) {
+    let itemId = input.id || randomUUID();
+    if (input.id) {
+      const existing = (
+        await tx.execute<{
+          publication_status: string;
+          moderation_status: string;
+          revision_of_id: string | null;
+        }>(sql`
+          SELECT publication_status, moderation_status, revision_of_id
+          FROM portfolio_items WHERE id = ${input.id}::uuid AND entity_id = ${input.entityId}::uuid FOR UPDATE
+        `)
+      ).rows[0];
+      if (!existing) return "This project is no longer available to edit.";
+      if (
+        existing.publication_status === "PUBLISHED" &&
+        existing.moderation_status === "APPROVED" &&
+        !existing.revision_of_id
+      ) {
+        const open = await tx.execute(
+          sql`SELECT 1 FROM portfolio_items WHERE revision_of_id = ${input.id}::uuid AND publication_status = 'DRAFT'`,
+        );
+        if (open.rows.length)
+          return "There are already draft changes for this project. Reopen the editor.";
+        itemId = randomUUID();
+        // The original stays public; only editable fields are initialized here.
+        // Existing project facts and original media remain on the canonical item.
+        await tx.execute(sql`
+          INSERT INTO portfolio_items (id, entity_id, item_kind_id, title, public_slug,
+            revision_of_id, primary_category_id, area_type, listing_purpose, price_amount_paise, price_context)
+          SELECT ${itemId}::uuid, entity_id, item_kind_id, title, ${"revision-" + itemId},
+            id, primary_category_id, area_type, listing_purpose, price_amount_paise, price_context
+          FROM portfolio_items WHERE id = ${input.id}::uuid
+        `);
+      }
+    } else {
       await tx.execute(sql`
         INSERT INTO portfolio_items (id, entity_id, item_kind_id, title, public_slug)
         VALUES (${itemId}::uuid, ${input.entityId}::uuid,
@@ -223,7 +264,10 @@ export async function savePortfolioDraft(
     const saved = await tx.execute(sql`
       UPDATE portfolio_items SET title = ${input.title}, description = ${input.description || null},
         locality = ${input.locality || null}, price_amount_paise = ${input.price},
-        price_context = CASE WHEN ${input.price}::bigint IS NULL THEN NULL ELSE COALESCE(price_context, 'TOTAL') END,
+        price_context = CASE WHEN ${input.price}::bigint IS NULL THEN NULL
+          WHEN listing_purpose IS NOT DISTINCT FROM ${input.purpose}::text AND price_context IS NOT NULL THEN price_context
+          WHEN ${input.purpose}::text = 'RENT' THEN 'MONTH'
+          WHEN ${input.purpose}::text = 'LEASE' THEN 'LEASE' ELSE 'TOTAL' END,
         primary_category_id = ${input.categoryId}::uuid, property_type_id = ${input.typeId}::uuid,
         classification_source = CASE WHEN ${input.categoryId}::uuid IS NULL THEN NULL ELSE 'USER_SELECTED' END,
         classification_status = CASE WHEN ${input.categoryId}::uuid IS NULL THEN 'UNCLASSIFIED' ELSE 'CONFIRMED' END,
@@ -266,6 +310,51 @@ export async function savePortfolioDraft(
   });
 }
 
+/**
+ * Featuring is a profile presentation preference, not a moderation or Rank
+ * change. Serializing on the entity and clearing before writing avoids
+ * conflicts with the existing immediate unique featured-order index.
+ */
+export async function setPortfolioFeature(
+  ownerId: string,
+  entityId: string,
+  itemId: string,
+  position: number | null,
+) {
+  if (position !== null && ![1, 2, 3].includes(position))
+    return "Choose a valid featured position.";
+  return getDatabase().transaction(async (tx) => {
+    const entity = await tx.execute(sql`
+      SELECT id FROM entities WHERE id = ${entityId}::uuid AND owner_account_id = ${ownerId}::uuid
+        AND publication_status = 'PUBLISHED' AND moderation_status = 'APPROVED' FOR UPDATE
+    `);
+    if (!entity.rows.length) return "This profile is no longer available to edit.";
+    const items = (
+      await tx.execute<{ id: string; featured_order: number | null }>(sql`
+      SELECT id, featured_order FROM portfolio_items WHERE entity_id = ${entityId}::uuid
+        AND publication_status = 'PUBLISHED' AND moderation_status = 'APPROVED'
+        AND revision_of_id IS NULL AND (featured_order IS NOT NULL OR id = ${itemId}::uuid)
+      ORDER BY featured_order NULLS LAST, id FOR UPDATE
+    `)
+    ).rows;
+    if (!items.some((item) => item.id === itemId))
+      return "Only a published project can be featured.";
+    const ordered = items.filter((item) => item.id !== itemId).map((item) => item.id);
+    if (position !== null) {
+      if (ordered.length >= 3) return "Remove a featured project before adding another.";
+      ordered.splice(Math.min(position - 1, ordered.length), 0, itemId);
+    }
+    // Also release any slots held by unpublished/restricted items.
+    await tx.execute(sql`UPDATE portfolio_items SET featured_order = NULL
+      WHERE entity_id = ${entityId}::uuid AND featured_order IS NOT NULL`);
+    for (const [index, id] of ordered.entries()) {
+      await tx.execute(sql`UPDATE portfolio_items SET featured_order = ${index + 1}
+        WHERE id = ${id}::uuid AND entity_id = ${entityId}::uuid`);
+    }
+    return null;
+  });
+}
+
 export async function submitPortfolioDraft(ownerId: string, itemId: string) {
   return getDatabase().transaction(async (tx) => {
     const item = (
@@ -274,6 +363,9 @@ export async function submitPortfolioDraft(ownerId: string, itemId: string) {
       FROM portfolio_items pi JOIN entities e ON e.id = pi.entity_id
       WHERE pi.id = ${itemId}::uuid AND e.owner_account_id = ${ownerId}::uuid
         AND pi.publication_status = 'DRAFT' AND pi.moderation_status = 'PENDING'
+        AND (pi.revision_of_id IS NULL OR EXISTS (SELECT 1 FROM portfolio_items original
+          WHERE original.id = pi.revision_of_id AND original.publication_status = 'PUBLISHED'
+            AND original.moderation_status = 'APPROVED'))
       FOR UPDATE OF pi
     `)
     ).rows[0];

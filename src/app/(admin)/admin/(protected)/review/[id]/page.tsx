@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 
 import { can } from "@/features/auth/policy";
 import { ReviewForm } from "@/features/portfolio-review/ReviewForm";
-import { purposes } from "@/features/portfolio/details";
+import { areaUnits, purposes } from "@/features/portfolio/details";
 import { portfolioPrice } from "@/features/portfolio/PortfolioGrid";
 import styles from "@/features/support/Support.module.css";
 import { readStaffSession, uuid } from "@/server/auth/staff";
@@ -23,6 +23,14 @@ export default async function AdminProjectReview({ params }: PageProps<"/admin/r
     project.city,
     purposes.find(({ value }) => value === project.purpose)?.label,
     portfolioPrice(project),
+    project.category,
+    project.propertyType,
+    project.configuration,
+    project.area &&
+      [Number(project.area), areaUnits.find(({ value }) => value === project.areaUnit)?.label]
+        .filter(Boolean)
+        .join(" "),
+    ...project.landUses,
   ].filter(Boolean);
   return (
     <section className={styles.page}>
@@ -31,8 +39,26 @@ export default async function AdminProjectReview({ params }: PageProps<"/admin/r
         <h1>{project.title}</h1>
         <p>{details.join(" · ")}</p>
       </header>
+      {project.revision && (
+        <p>
+          Published project update. Existing approved content and photos stay live until approval.
+          {project.originalSlug && (
+            <>
+              {" "}
+              <Link href={`/entity/${project.entitySlug}/portfolio/${project.originalSlug}`}>
+                View current project
+              </Link>
+            </>
+          )}
+        </p>
+      )}
       {project.description && <p className={styles.detailsText}>{project.description}</p>}
-      <ReviewForm id={project.id} submitted={project.submitted} photos={project.photos} />
+      <ReviewForm
+        id={project.id}
+        submitted={project.submitted}
+        photos={project.photos}
+        revision={project.revision}
+      />
     </section>
   );
 }
