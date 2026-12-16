@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ImagePlus, Image as ImageIcon } from "lucide-react";
-import { Button } from "@/components/ui/Button";
 import { ProfilePhotoCrop } from "@/features/profile/ProfilePhotoCrop";
 import { maxPhotoBytes, maxPhotos, photoTypes } from "./photo-limits";
 import styles from "./Portfolio.module.css";
@@ -20,10 +19,14 @@ export function ProjectPhotos({
   pending: boolean;
   onEditing: (editing: boolean) => void;
 }) {
+  const controlsId = useId();
+  const add = useRef<HTMLButtonElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const photoHeading = useRef<HTMLHeadingElement>(null);
   const replacement = useRef<number>(null);
   const objectUrls = useRef(new Set<string>());
+  const [selectedId, setSelectedId] = useState<string>();
+  const selected = photos.findIndex(({ id }) => id === selectedId);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [edit, setEdit] = useState<{ index: number; file: File }>();
@@ -81,6 +84,7 @@ export function ProjectPhotos({
 
   function replace(index: number, photo: ProjectPhoto) {
     release(photos[index]);
+    setSelectedId(photo.id);
     onChange(photos.map((current, position) => (position === index ? photo : current)));
   }
 
@@ -121,20 +125,11 @@ export function ProjectPhotos({
 
   return (
     <section className={styles.photoManager} aria-label="Project photos">
-      <div className={styles.heading}>
+      <div className={styles.photoHeading}>
         <h3 ref={photoHeading} tabIndex={-1}>
-          Photos{" "}
-          <small>
-            {photos.length} of {maxPhotos}
-          </small>
+          Photos
         </h3>
-        <Button
-          type="button"
-          disabled={locked || photos.length >= maxPhotos}
-          onClick={() => openPicker(null)}
-        >
-          <ImagePlus size={16} aria-hidden="true" /> Add photos
-        </Button>
+        <small>{photos.length ? `${photos.length} of ${maxPhotos}` : "Optional"}</small>
       </div>
       <input
         hidden
@@ -150,9 +145,6 @@ export function ProjectPhotos({
           selectFiles(files);
         }}
       />
-      <small className={styles.muted}>
-        JPEG, PNG or WebP up to 5 MB each. The first photo is the cover.
-      </small>
       {error && (
         <p className={styles.photoError} role="alert">
           {error}
@@ -170,61 +162,100 @@ export function ProjectPhotos({
           }}
         />
       ) : (
-        <ol className={styles.photoList}>
-          {photos.map((photo, index) => (
-            <li key={photo.id} className={styles.photoCard}>
-              <div className={styles.photoCardPreview}>
-                {photo.src ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={photo.src} alt="" />
-                ) : (
-                  <ImageIcon size={23} aria-hidden="true" />
-                )}
-                {index === 0 && <small>Cover</small>}
-              </div>
-              <div
-                className={styles.photoCardActions}
-                role="group"
-                aria-label={`Photo ${index + 1}`}
-              >
+        <>
+          <ol className={styles.photoList} data-empty={!photos.length}>
+            {photos.map((photo, index) => (
+              <li key={photo.id}>
                 <button
                   type="button"
+                  className={styles.photoTile}
+                  aria-label={`Photo ${index + 1}${index === 0 ? ", cover" : ""}`}
+                  aria-expanded={selected === index}
+                  aria-controls={selected === index ? controlsId : undefined}
+                  disabled={locked}
+                  onClick={() => setSelectedId(selected === index ? undefined : photo.id)}
+                >
+                  {photo.src ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={photo.src} alt="" />
+                  ) : (
+                    <ImageIcon size={22} aria-hidden="true" />
+                  )}
+                  {index === 0 && <span aria-hidden="true">Cover</span>}
+                </button>
+              </li>
+            ))}
+            {photos.length < maxPhotos && (
+              <li>
+                <button
+                  ref={add}
+                  className={styles.addPhotoTile}
+                  type="button"
+                  disabled={locked}
+                  onClick={() => openPicker(null)}
+                >
+                  <ImagePlus size={22} aria-hidden="true" />
+                  <strong>Add photos</strong>
+                  {!photos.length && <small>Up to 10 images · 5 MB each</small>}
+                </button>
+              </li>
+            )}
+          </ol>
+          {selected >= 0 && (
+            <div
+              id={controlsId}
+              className={styles.photoControls}
+              role="group"
+              aria-label="Selected photo actions"
+            >
+              <small>
+                Photo {selected + 1}
+                {selected === 0 ? " · Cover" : ""}
+              </small>
+              <div className={styles.photoActions}>
+                <button
+                  type="button"
+                  disabled={locked || selected === 0}
+                  onClick={() => move(selected, -1)}
                   aria-label="Move earlier"
-                  disabled={locked || index === 0}
-                  onClick={() => move(index, -1)}
+                  title="Move earlier"
                 >
                   <ArrowLeft size={17} aria-hidden="true" />
                 </button>
                 <button
                   type="button"
+                  disabled={locked || selected === photos.length - 1}
+                  onClick={() => move(selected, 1)}
                   aria-label="Move later"
-                  disabled={locked || index === photos.length - 1}
-                  onClick={() => move(index, 1)}
+                  title="Move later"
                 >
                   <ArrowRight size={17} aria-hidden="true" />
                 </button>
-                {photo.src && (
-                  <button type="button" disabled={locked} onClick={() => void openEditor(index)}>
+                {photos[selected].src && (
+                  <button type="button" disabled={locked} onClick={() => void openEditor(selected)}>
                     Edit
                   </button>
                 )}
-                <button type="button" disabled={locked} onClick={() => openPicker(index)}>
+                <button type="button" disabled={locked} onClick={() => openPicker(selected)}>
                   Replace
                 </button>
                 <button
                   type="button"
+                  className={styles.removePhoto}
                   disabled={locked}
                   onClick={() => {
-                    release(photo);
-                    onChange(photos.filter((_, position) => position !== index));
+                    release(photos[selected]);
+                    onChange(photos.filter((_, index) => index !== selected));
+                    setSelectedId(undefined);
+                    (add.current ?? photoHeading.current)?.focus();
                   }}
                 >
                   Remove
                 </button>
               </div>
-            </li>
-          ))}
-        </ol>
+            </div>
+          )}
+        </>
       )}
     </section>
   );

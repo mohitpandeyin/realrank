@@ -74,12 +74,6 @@
   font-size: var(--rr-font-size-3);
   font-weight: 600;
 }
-.rrActions :is(a, button)[data-variant="outline"] {
-  background: var(--rr-color-page);
-}
-.rrActions :is(a, button)[data-variant="outline"]:hover {
-  background: var(--rr-color-quiet);
-}
 .rrListingPicker {
   margin-bottom: var(--rr-space-5);
   display: flex;

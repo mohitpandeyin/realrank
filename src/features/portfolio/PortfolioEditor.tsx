@@ -1,7 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
-import { Pencil, X } from "lucide-react";
+import { ChevronDown, Pencil, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Textarea } from "@/components/ui/Field";
 import type { PortfolioItem } from "@/server/db/queries/portfolio";
@@ -106,14 +106,19 @@ export function PortfolioEditor({ entityId, item, options, publishedItem }: Edit
               />
             )}
             {publishedItem && (
-              <FeaturePosition
-                entityId={entityId}
-                item={publishedItem}
-                done={() => {
-                  setFeaturedSaved(true);
-                  close();
-                }}
-              />
+              <details className={styles.featureDetails}>
+                <summary className={styles.disclosure}>
+                  Featured position <ChevronDown size={16} aria-hidden="true" />
+                </summary>
+                <FeaturePosition
+                  entityId={entityId}
+                  item={publishedItem}
+                  done={() => {
+                    setFeaturedSaved(true);
+                    close();
+                  }}
+                />
+              </details>
             )}
           </>
         )}
@@ -255,6 +260,7 @@ function ProjectForm({
   return (
     <form
       className={styles.form}
+      data-photo-editing={editingPhoto || undefined}
       aria-busy={pending}
       onSubmit={(event) => {
         event.preventDefault();
@@ -282,64 +288,71 @@ function ProjectForm({
       )}
       <input type="hidden" name="entityId" value={entityId} />
       <input type="hidden" name="id" value={item?.id ?? ""} />
-      <Field id={prefix + "-title"} label="Project title">
-        <Input
-          id={prefix + "-title"}
-          name="title"
-          defaultValue={item?.title}
-          minLength={2}
-          maxLength={180}
-          required
-        />
-      </Field>
-      <Field id={prefix + "-description"} label="Description">
-        <Textarea
-          id={prefix + "-description"}
-          name="description"
-          defaultValue={item?.description ?? ""}
-          maxLength={2000}
-        />
-      </Field>
-      <Field id={prefix + "-city"} label="City">
-        <select
-          className={styles.select}
-          id={prefix + "-city"}
-          name="cityId"
-          defaultValue={item?.cityId ?? ""}
-        >
-          <option value="">Choose later</option>
-          {options.cities.map(({ id, name }) => (
-            <option key={id} value={id}>
-              {name}
-            </option>
-          ))}
-        </select>
-      </Field>
-      <Field id={prefix + "-location"} label="Locality">
-        <Input
-          id={prefix + "-location"}
-          name="locality"
-          defaultValue={item?.locality ?? ""}
-          maxLength={160}
-        />
-      </Field>
-      <Field id={prefix + "-price"} label="Price in ₹">
-        <Input
-          id={prefix + "-price"}
-          name="price"
-          inputMode="numeric"
-          pattern="[1-9][0-9]{0,11}"
-          defaultValue={item?.price ? String(Number(item.price) / 100) : ""}
-        />
-      </Field>
       <ProjectPhotos
         photos={photos}
         onChange={setPhotos}
         pending={pending}
         onEditing={setEditingPhoto}
       />
-      <details className={styles.details}>
-        <summary>Add more details</summary>
+      <div className={styles.essentials} hidden={editingPhoto}>
+        <Field id={prefix + "-title"} label="Project title">
+          <Input
+            id={prefix + "-title"}
+            name="title"
+            defaultValue={item?.title}
+            minLength={2}
+            maxLength={180}
+            required
+          />
+        </Field>
+        <div className={styles.essentialsRow}>
+          <Field id={prefix + "-price"} label="Price in ₹">
+            <Input
+              id={prefix + "-price"}
+              name="price"
+              inputMode="numeric"
+              pattern="[1-9][0-9]{0,11}"
+              defaultValue={item?.price ? String(Number(item.price) / 100) : ""}
+            />
+          </Field>
+          <Field id={prefix + "-city"} label="City">
+            <select
+              className={styles.select}
+              id={prefix + "-city"}
+              name="cityId"
+              defaultValue={item?.cityId ?? ""}
+            >
+              <option value="">Choose later</option>
+              {options.cities.map(({ id, name }) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </Field>
+        </div>
+        <Field id={prefix + "-location"} label="Locality">
+          <Input
+            id={prefix + "-location"}
+            name="locality"
+            defaultValue={item?.locality ?? ""}
+            maxLength={160}
+          />
+        </Field>
+        <Field id={prefix + "-description"} label="Description">
+          <Textarea
+            id={prefix + "-description"}
+            name="description"
+            defaultValue={item?.description ?? ""}
+            maxLength={2000}
+            rows={3}
+          />
+        </Field>
+      </div>
+      <details className={styles.details} hidden={editingPhoto}>
+        <summary className={styles.disclosure}>
+          Add more details <ChevronDown size={16} aria-hidden="true" />
+        </summary>
         <div className={styles.form}>
           <Field id={prefix + "-category"} label="Property category">
             <select
@@ -487,10 +500,7 @@ function ProjectForm({
       </details>
       {uploadStatus && <p role="status">{uploadStatus}</p>}
       {state.error && <p role="alert">{state.error}</p>}
-      <div className={styles.actions}>
-        <Button type="button" onClick={cancel} disabled={pending}>
-          Cancel
-        </Button>
+      <div className={styles.actions} hidden={editingPhoto}>
         <Button variant="primary" type="submit" disabled={pending || editingPhoto}>
           {pending ? "Saving…" : published ? "Save changes as draft" : "Save draft"}
         </Button>

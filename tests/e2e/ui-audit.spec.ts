@@ -91,6 +91,15 @@ test("seeded owner profile and project match the shared responsive flow", async 
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
         true,
       );
+      const profileActions = [
+        page.getByRole("button", { name: "Edit profile", exact: true }),
+        page.getByRole("link", { name: "View public listing", exact: true }),
+      ];
+      for (const control of profileActions) {
+        await expect(control).toHaveCSS("background-color", "rgb(255, 255, 255)");
+        await expect(control).toHaveCSS("border-top-style", "solid");
+        await expect(control).toHaveCSS("border-top-width", "1px");
+      }
       for (const trigger of ["Edit profile", "+ Add project", "Account"]) {
         const button = page.getByRole("button", { name: trigger, exact: true });
         await button.focus();

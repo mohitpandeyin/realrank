@@ -110,15 +110,22 @@ test("published projects, featured order and inventory filters stay consistent a
       await fixture("wide.png", "#ae5232"),
       await fixture("second.png", "#347e64"),
     ]);
-    const photos = gallery.getByRole("group", { name: /Photo [1-9]/ });
+    const photos = gallery.getByRole("button", { name: /^Photo [1-9]/ });
+    const photoActions = gallery.getByRole("group", { name: "Selected photo actions" });
     await expect(photos).toHaveCount(2);
+    await expect(photoActions).toHaveCount(0);
+    await gallery.screenshot({
+      path: testInfo.outputPath("project-photos.png"),
+      animations: "disabled",
+    });
     const firstUrl = await gallery.locator("li img").first().getAttribute("src");
-    await photos.nth(1).getByRole("button", { name: "Move earlier" }).click();
+    await photos.nth(1).click();
+    await photoActions.getByRole("button", { name: "Move earlier" }).click();
     await expect(gallery.locator("li img").last()).toHaveAttribute("src", firstUrl!);
-    await photos.first().getByRole("button", { name: "Replace" }).click({ noWaitAfter: true });
+    await photoActions.getByRole("button", { name: "Replace" }).click({ noWaitAfter: true });
     await picker.setInputFiles(await fixture("replacement.png", "#274b9a"));
     await expect(photos).toHaveCount(2);
-    await photos.first().getByRole("button", { name: "Edit", exact: true }).click();
+    await photoActions.getByRole("button", { name: "Edit", exact: true }).click();
     const crop = gallery.getByRole("region", { name: "Adjust photo" });
     await expect(crop.locator("canvas")).toBeVisible();
     await crop.getByRole("button", { name: "Rotate", exact: true }).click();
@@ -133,7 +140,9 @@ test("published projects, featured order and inventory filters stay consistent a
           .evaluate((image: HTMLImageElement) => [image.naturalWidth, image.naturalHeight]),
       )
       .toEqual([1200, 900]);
-    await photos.last().getByRole("button", { name: "Remove" }).click();
+    await photos.last().click();
+    await photoActions.getByRole("button", { name: "Remove" }).click();
+    await expect(photoActions).toHaveCount(0);
     await expect(photos).toHaveCount(1);
     await add.getByRole("button", { name: "Save draft", exact: true }).click();
     await expect(add.getByRole("alert")).toHaveText("Photo storage is unavailable.");
@@ -164,6 +173,7 @@ test("published projects, featured order and inventory filters stay consistent a
     dialog = page.getByRole("dialog", { name: "Edit project" });
     await expect(dialog.getByText(/Changes are in review/)).toBeVisible();
     await expect(dialog.getByLabel("Project title")).toHaveCount(0);
+    await dialog.getByText("Featured position", { exact: true }).click();
     await dialog.getByLabel("Featured on profile").selectOption("3");
     await dialog.getByRole("button", { name: "Save featured position" }).click();
     await expect(portfolio.getByText("Featured position saved.")).toBeVisible();
@@ -241,6 +251,7 @@ test("published projects, featured order and inventory filters stay consistent a
         .getByRole("button", { name: "Edit project: Updated fixture project" })
         .click();
       dialog = page.getByRole("dialog", { name: "Edit project" });
+      await dialog.getByText("Featured position", { exact: true }).click();
       await expect(dialog.getByLabel("Featured on profile")).toHaveValue("3");
       expect(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
         true,
