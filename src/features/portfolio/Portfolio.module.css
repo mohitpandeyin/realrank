@@ -184,19 +184,6 @@
   gap: var(--rr-space-3);
 }
 
-.upload {
-  display: grid;
-  gap: var(--rr-space-1);
-  flex-basis: 100%;
-  min-width: 0;
-  font-size: var(--rr-font-size-3);
-}
-
-.upload input {
-  width: 100%;
-  min-height: var(--rr-control-min);
-}
-
 .emptyPortfolio {
   display: grid;
   justify-items: center;
@@ -527,4 +514,93 @@
   .filters button {
     padding-inline: var(--rr-space-2);
   }
+}
+
+.photoManager {
+  display: grid;
+  gap: var(--rr-space-2);
+  min-width: 0;
+}
+
+.photoManager h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.photoManager h3 small {
+  color: var(--rr-color-muted);
+  font-weight: 400;
+}
+
+.photoManager .heading button {
+  gap: var(--rr-space-2);
+}
+
+.photoList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
+  gap: var(--rr-space-2);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.photoCard {
+  min-width: 0;
+}
+
+.photoCardPreview {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--rr-radius-1);
+  background: var(--rr-color-quiet);
+}
+
+.photoCardPreview img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.photoCardPreview small {
+  position: absolute;
+  inset: var(--rr-space-1) auto auto var(--rr-space-1);
+  padding: var(--rr-space-1) var(--rr-space-2);
+  border-radius: var(--rr-radius-1);
+  background: var(--rr-color-surface);
+  color: var(--rr-color-text);
+}
+
+.photoCardActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--rr-space-1);
+}
+
+.photoCardActions button {
+  padding: 0 var(--rr-space-1);
+  min-height: var(--rr-control-min);
+  border: 0;
+  background: transparent;
+  color: var(--rr-color-text);
+  font: inherit;
+  font-size: var(--rr-font-size-3);
+  cursor: pointer;
+}
+
+.photoCardActions button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.photoCardActions button:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.photoError {
+  color: var(--rr-color-danger);
+  overflow-wrap: anywhere;
 }

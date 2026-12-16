@@ -45,6 +45,7 @@ export const portfolioItems = pgTable(
     publicSlug: text("public_slug").notNull(),
     featuredOrder: smallint("featured_order"),
     revisionOfId: uuid("revision_of_id"),
+    revisionPhotoPlan: uuid("revision_photo_plan").array(),
     submittedForReviewAt: timestampTz("submitted_for_review_at"),
     primaryCategoryId: uuid("primary_category_id").references(() => categories.id, {
       onDelete: "restrict",

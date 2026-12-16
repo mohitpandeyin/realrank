@@ -49,6 +49,8 @@ export async function projectForReview(staffId: string, projectId: string) {
       price_context: string | null;
       purpose: string | null;
       photos: string[];
+      photoPlan: string[] | null;
+      removedPhotos: number;
       originalSlug: string | null;
       entitySlug: string;
       category: string | null;
@@ -62,6 +64,9 @@ export async function projectForReview(staffId: string, projectId: string) {
     SELECT ${reviewFields}, p.description, p.locality, p.price_amount_paise AS price,
       p.price_context, p.listing_purpose AS purpose,
       e.public_slug AS "entitySlug",
+      p.revision_photo_plan AS "photoPlan",
+      (SELECT count(*)::int FROM portfolio_item_media m WHERE m.portfolio_item_id = p.revision_of_id
+        AND m.moderation_status = 'APPROVED' AND NOT (m.id = ANY(p.revision_photo_plan))) AS "removedPhotos",
       (SELECT public_slug FROM portfolio_items WHERE id = p.revision_of_id) AS "originalSlug",
       (SELECT public_name FROM categories WHERE id = p.primary_category_id) AS category,
       (SELECT public_name FROM property_types WHERE id = p.property_type_id) AS "propertyType",

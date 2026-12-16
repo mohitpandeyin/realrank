@@ -93,6 +93,56 @@ test("published projects, featured order and inventory filters stay consistent a
     await expect(portfolio.getByText("Fixture project 6", { exact: true })).toBeVisible();
 
     await page.goto(manage);
+    await portfolio.getByRole("button", { name: "+ Add project", exact: true }).click();
+    const add = page.getByRole("dialog", { name: "Add project" });
+    const gallery = add.getByRole("region", { name: "Project photos" });
+    const picker = gallery.getByLabel("Project photo files");
+    const { default: sharp } = await import("sharp");
+    const fixture = async (name: string, color: string) => ({
+      name,
+      mimeType: "image/png",
+      buffer: await sharp({ create: { width: 80, height: 40, channels: 3, background: color } })
+        .png()
+        .toBuffer(),
+    });
+    await add.getByLabel("Project title").fill("Unsaved gallery preview");
+    await picker.setInputFiles([
+      await fixture("wide.png", "#ae5232"),
+      await fixture("second.png", "#347e64"),
+    ]);
+    const photos = gallery.getByRole("group", { name: /Photo [1-9]/ });
+    await expect(photos).toHaveCount(2);
+    const firstUrl = await gallery.locator("li img").first().getAttribute("src");
+    await photos.nth(1).getByRole("button", { name: "Move earlier" }).click();
+    await expect(gallery.locator("li img").last()).toHaveAttribute("src", firstUrl!);
+    await photos.first().getByRole("button", { name: "Replace" }).click({ noWaitAfter: true });
+    await picker.setInputFiles(await fixture("replacement.png", "#274b9a"));
+    await expect(photos).toHaveCount(2);
+    await photos.first().getByRole("button", { name: "Edit", exact: true }).click();
+    const crop = gallery.getByRole("region", { name: "Adjust photo" });
+    await expect(crop.locator("canvas")).toBeVisible();
+    await crop.getByRole("button", { name: "Rotate", exact: true }).click();
+    await crop.getByRole("button", { name: "Crop photo", exact: true }).click();
+    await expect(crop.getByRole("slider", { name: "Zoom" })).toBeEnabled();
+    await crop.getByRole("button", { name: "Use photo", exact: true }).click();
+    await expect
+      .poll(() =>
+        gallery
+          .locator("li img")
+          .first()
+          .evaluate((image: HTMLImageElement) => [image.naturalWidth, image.naturalHeight]),
+      )
+      .toEqual([1200, 900]);
+    await photos.last().getByRole("button", { name: "Remove" }).click();
+    await expect(photos).toHaveCount(1);
+    await add.getByRole("button", { name: "Save draft", exact: true }).click();
+    await expect(add.getByRole("alert")).toHaveText("Photo storage is unavailable.");
+    await expect(add.getByLabel("Project title")).toHaveValue("Unsaved gallery preview");
+    await expect(photos).toHaveCount(1);
+    expect(await add.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await add.getByRole("button", { name: "Close portfolio editor" }).click();
+    await expect(portfolio.getByText("Unsaved gallery preview")).toHaveCount(0);
+
     const edit = portfolio.getByRole("button", { name: "Edit project: Fixture project 1" });
     await edit.click();
     let dialog = page.getByRole("dialog", { name: "Edit project" });

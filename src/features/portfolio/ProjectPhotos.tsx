@@ -1,83 +1,231 @@
 "use client";
 
-import { useState, type ChangeEvent } from "react";
-import { attachPhoto, requestPhotoUpload } from "./actions";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, ImagePlus, Image as ImageIcon } from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import { ProfilePhotoCrop } from "@/features/profile/ProfilePhotoCrop";
 import { maxPhotoBytes, maxPhotos, photoTypes } from "./photo-limits";
-import { SubmitProject } from "./SubmitProject";
 import styles from "./Portfolio.module.css";
 
+export type ProjectPhoto = { id: string; src?: string; file?: File };
+
 export function ProjectPhotos({
-  itemId,
-  count,
-  revision,
+  photos,
+  onChange,
+  pending,
+  onEditing,
 }: {
-  itemId: string;
-  count: number;
-  revision?: boolean;
+  photos: ProjectPhoto[];
+  onChange: (photos: ProjectPhoto[]) => void;
+  pending: boolean;
+  onEditing: (editing: boolean) => void;
 }) {
-  const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState("");
-  async function upload(event: ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(event.currentTarget.files ?? []);
-    event.currentTarget.value = "";
-    if (!files.length) return;
-    setBusy(true);
-    setResult("Uploading photos…");
-    let saved = 0;
-    let message = "";
-    try {
-      for (const file of files.slice(0, Math.max(0, maxPhotos - count))) {
-        if (
-          !file.size ||
-          file.size > maxPhotoBytes ||
-          !photoTypes.some((type) => type === file.type)
-        ) {
-          message = "Use JPEG, PNG or WebP photos up to 5 MB.";
-          continue;
-        }
-        try {
-          const prepared = await requestPhotoUpload({ itemId, bytes: file.size, mime: file.type });
-          if ("error" in prepared) {
-            message = prepared.error ?? "Couldn’t prepare this photo for upload.";
-            continue;
-          }
-          const response = await fetch(prepared.url, {
-            method: "PUT",
-            headers: { "Content-Type": file.type },
-            body: file,
-          });
-          if (!response.ok) throw new Error("Upload failed");
-          const attached = await attachPhoto(itemId, prepared.uploadId);
-          if (attached.error) message = attached.error;
-          else saved++;
-        } catch {
-          message = "An upload failed. Select that photo again to retry.";
-        }
-      }
-    } finally {
-      const summary = saved ? `${saved} ${saved === 1 ? "photo" : "photos"} added.` : "";
-      const skipped = files.length > maxPhotos - count ? "A project can have up to 10 photos." : "";
-      setResult([summary, message, skipped].filter(Boolean).join(" "));
-      setBusy(false);
+  const picker = useRef<HTMLInputElement>(null);
+  const photoHeading = useRef<HTMLHeadingElement>(null);
+  const replacement = useRef<number>(null);
+  const objectUrls = useRef(new Set<string>());
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [edit, setEdit] = useState<{ index: number; file: File }>();
+  const locked = pending || loading || !!edit;
+
+  useEffect(() => {
+    const urls = objectUrls.current;
+    return () => {
+      for (const url of urls) URL.revokeObjectURL(url);
+    };
+  }, []);
+
+  function makePhoto(file: File): ProjectPhoto {
+    const src = URL.createObjectURL(file);
+    objectUrls.current.add(src);
+    return { id: crypto.randomUUID(), src, file };
+  }
+
+  function release(photo: ProjectPhoto) {
+    if (photo.src && objectUrls.current.delete(photo.src)) URL.revokeObjectURL(photo.src);
+  }
+
+  function openPicker(index: number | null) {
+    replacement.current = index;
+    if (picker.current) {
+      picker.current.multiple = index === null;
+      picker.current.click();
     }
   }
 
+  function selectFiles(files: File[]) {
+    if (!files.length) return;
+    const index = replacement.current;
+    const invalid: string[] = [];
+    const valid = files.filter((file) => {
+      if (file.size && file.size <= maxPhotoBytes && photoTypes.some((type) => type === file.type))
+        return true;
+      invalid.push(file.name);
+      return false;
+    });
+    const slots = index === null ? maxPhotos - photos.length : 1;
+    setError(
+      [
+        invalid.length ? `Use JPEG, PNG or WebP up to 5 MB for ${invalid.join(", ")}.` : "",
+        valid.length > slots ? "A project can have up to 10 photos." : "",
+      ]
+        .filter(Boolean)
+        .join(" "),
+    );
+    const next = valid.slice(0, slots).map(makePhoto);
+    if (!next.length) return;
+    if (index === null) onChange([...photos, ...next]);
+    else replace(index, next[0]);
+  }
+
+  function replace(index: number, photo: ProjectPhoto) {
+    release(photos[index]);
+    onChange(photos.map((current, position) => (position === index ? photo : current)));
+  }
+
+  function move(index: number, shift: number) {
+    const next = [...photos];
+    const other = index + shift;
+    [next[index], next[other]] = [next[other], next[index]];
+    onChange(next);
+  }
+
+  async function openEditor(index: number) {
+    setError("");
+    setLoading(true);
+    onEditing(true);
+    try {
+      const photo = photos[index];
+      let file = photo.file;
+      if (!file) {
+        const response = await fetch(`/api/portfolio/media/${photo.id}?edit=1`);
+        if (!response.ok) throw new Error("Photo unavailable");
+        const blob = await response.blob();
+        file = new File([blob], "project-photo.webp", { type: blob.type });
+      }
+      setEdit({ index, file });
+    } catch {
+      setError("Couldn’t open this photo. You can replace it with a new file.");
+      onEditing(false);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function closeEditor() {
+    setEdit(undefined);
+    onEditing(false);
+    photoHeading.current?.focus();
+  }
+
   return (
-    <div className={styles.upload} aria-busy={busy}>
-      <label htmlFor={`photos-${itemId}`}>Add photos</label>
+    <section className={styles.photoManager} aria-label="Project photos">
+      <div className={styles.heading}>
+        <h3 ref={photoHeading} tabIndex={-1}>
+          Photos{" "}
+          <small>
+            {photos.length} of {maxPhotos}
+          </small>
+        </h3>
+        <Button
+          type="button"
+          disabled={locked || photos.length >= maxPhotos}
+          onClick={() => openPicker(null)}
+        >
+          <ImagePlus size={16} aria-hidden="true" /> Add photos
+        </Button>
+      </div>
       <input
-        id={`photos-${itemId}`}
+        hidden
+        ref={picker}
         type="file"
-        accept={photoTypes.join(",")}
+        aria-label="Project photo files"
         multiple
-        disabled={busy || count >= maxPhotos}
-        onChange={upload}
+        accept={photoTypes.join(",")}
+        disabled={locked}
+        onChange={(event) => {
+          const files = Array.from(event.currentTarget.files ?? []);
+          event.currentTarget.value = "";
+          selectFiles(files);
+        }}
       />
-      <small>
-        {count} of {maxPhotos} photos{revision ? " (including existing photos)" : ""}
+      <small className={styles.muted}>
+        JPEG, PNG or WebP up to 5 MB each. The first photo is the cover.
       </small>
-      <small role="status">{result}</small>
-      <SubmitProject id={itemId} disabled={busy} revision={revision} />
-    </div>
+      {error && (
+        <p className={styles.photoError} role="alert">
+          {error}
+        </p>
+      )}
+      {loading && <small role="status">Opening photo…</small>}
+      {edit ? (
+        <ProfilePhotoCrop
+          project
+          file={edit.file}
+          onCancel={closeEditor}
+          onApply={(file) => {
+            replace(edit.index, makePhoto(file));
+            closeEditor();
+          }}
+        />
+      ) : (
+        <ol className={styles.photoList}>
+          {photos.map((photo, index) => (
+            <li key={photo.id} className={styles.photoCard}>
+              <div className={styles.photoCardPreview}>
+                {photo.src ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={photo.src} alt="" />
+                ) : (
+                  <ImageIcon size={23} aria-hidden="true" />
+                )}
+                {index === 0 && <small>Cover</small>}
+              </div>
+              <div
+                className={styles.photoCardActions}
+                role="group"
+                aria-label={`Photo ${index + 1}`}
+              >
+                <button
+                  type="button"
+                  aria-label="Move earlier"
+                  disabled={locked || index === 0}
+                  onClick={() => move(index, -1)}
+                >
+                  <ArrowLeft size={17} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Move later"
+                  disabled={locked || index === photos.length - 1}
+                  onClick={() => move(index, 1)}
+                >
+                  <ArrowRight size={17} aria-hidden="true" />
+                </button>
+                {photo.src && (
+                  <button type="button" disabled={locked} onClick={() => void openEditor(index)}>
+                    Edit
+                  </button>
+                )}
+                <button type="button" disabled={locked} onClick={() => openPicker(index)}>
+                  Replace
+                </button>
+                <button
+                  type="button"
+                  disabled={locked}
+                  onClick={() => {
+                    release(photo);
+                    onChange(photos.filter((_, position) => position !== index));
+                  }}
+                >
+                  Remove
+                </button>
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
   );
 }

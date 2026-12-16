@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Image as ImageIcon } from "lucide-react";
 import type { PortfolioItem } from "@/server/db/queries/portfolio";
 import type { PortfolioOptions } from "./details";
-import { ProjectPhotos } from "./ProjectPhotos";
+import { SubmitProject } from "./SubmitProject";
 import { PortfolioPhoto } from "./PortfolioPhoto";
 import { PortfolioFilterGrid } from "./PortfolioFilterGrid";
 import { PortfolioEditor } from "./PortfolioEditor";
@@ -109,7 +109,7 @@ export function PortfolioGrid({
               {revision && !revision.submitted && (
                 <>
                   {revision.reviewNote && <p className={styles.muted}>{revision.reviewNote}</p>}
-                  <ProjectPhotos itemId={revision.id} count={revision.photoCount} revision />
+                  <SubmitProject id={revision.id} revision />
                 </>
               )}
             </div>
@@ -117,7 +117,7 @@ export function PortfolioGrid({
           {owner && editableDraft && (
             <div className={styles.draftActions}>
               <PortfolioEditor {...owner} item={item} />
-              <ProjectPhotos itemId={item.id} count={item.photoCount} />
+              <SubmitProject id={item.id} />
             </div>
           )}
         </>

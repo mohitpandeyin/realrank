@@ -3,11 +3,28 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { allowedPurposes, allowedUnits, type PortfolioOptions } from "@/features/portfolio/details";
+import type { PreparedProjectPhoto, ProjectPhotoPlan } from "@/features/portfolio/photo-plan";
 import { getDatabase } from "@/server/db/client";
 
 const published = sql`
   pi.publication_status = 'PUBLISHED' AND pi.moderation_status = 'APPROVED'
   AND e.publication_status = 'PUBLISHED' AND e.moderation_status = 'APPROVED'`;
+
+const editablePhotoIds = sql`coalesce(pi.revision_photo_plan, ARRAY(
+  SELECT m.id FROM portfolio_item_media m
+  WHERE ((m.portfolio_item_id = pi.id AND m.moderation_status IN ('PENDING', 'APPROVED'))
+    OR (m.portfolio_item_id = pi.revision_of_id AND m.moderation_status = 'APPROVED'))
+  ORDER BY (m.portfolio_item_id = pi.revision_of_id) DESC NULLS LAST,
+    (m.media_role = 'COVER') DESC, m.display_order
+))`;
+
+const uuidList = (ids: string[]) =>
+  sql`ARRAY[${sql.join(
+    ids.map((id) => sql`${id}::uuid`),
+    sql`, `,
+  )}]::uuid[]`;
+
+export class ProjectPhotoConflict extends Error {}
 
 const fields = (ownerView = false) => sql`
   SELECT pi.id, pi.public_slug AS slug, pi.title, pi.description, pi.locality,
@@ -16,7 +33,7 @@ const fields = (ownerView = false) => sql`
     (SELECT code FROM categories WHERE id = pi.primary_category_id) AS "categoryCode",
     pi.featured_order AS "featuredOrder",
     ${ownerView ? sql`pi.revision_of_id` : sql`NULL`} AS "revisionOfId",
-    ${ownerView ? sql`(SELECT count(*)::int FROM portfolio_item_media m WHERE m.portfolio_item_id IN (pi.id, pi.revision_of_id))` : sql`0`} AS "photoCount",
+    ${ownerView ? editablePhotoIds : sql`ARRAY[]::uuid[]`} AS "editorPhotoIds",
     (SELECT public_name FROM categories WHERE id = pi.primary_category_id) AS "categoryName",
     (SELECT public_name FROM property_types WHERE id = pi.property_type_id) AS "typeName",
     (pi.residential_room_count::text || pi.residential_configuration_kind ||
@@ -67,7 +84,7 @@ export type PortfolioItem = {
   categoryCode: string | null;
   featuredOrder: number | null;
   revisionOfId: string | null;
-  photoCount: number;
+  editorPhotoIds: string[];
   typeName: string | null;
   categoryId: string | null;
   typeId: string | null;
@@ -154,6 +171,7 @@ export async function savePortfolioDraft(
     configuration: string;
     landUseIds: string[];
   },
+  gallery?: ProjectPhotoPlan & { prepared: PreparedProjectPhoto[] },
 ) {
   const slug = input.title
     .toLowerCase()
@@ -286,6 +304,67 @@ export async function savePortfolioDraft(
       RETURNING id
     `);
     if (!saved.rows.length) return "This draft is no longer available to edit.";
+
+    if (gallery) {
+      const current = (
+        await tx.execute<{ photos: string[]; parent: string | null }>(sql`
+        SELECT ${editablePhotoIds} AS photos, revision_of_id AS parent
+        FROM portfolio_items pi WHERE id = ${itemId}::uuid
+      `)
+      ).rows[0];
+      if (
+        current.photos.length !== gallery.previous.length ||
+        current.photos.some((id, index) => id !== gallery.previous[index])
+      )
+        throw new ProjectPhotoConflict(
+          "Photos changed in another session. Reopen the editor to see the latest photos.",
+        );
+
+      const retained = await tx.execute<{
+        id: string;
+        storage_object_key: string;
+        width_px: number;
+        height_px: number;
+        mime_type: string;
+        alt_text: string | null;
+        moderation_status: string;
+        created_at: string;
+      }>(sql`
+        DELETE FROM portfolio_item_media WHERE portfolio_item_id = ${itemId}::uuid
+        RETURNING id, storage_object_key, width_px, height_px, mime_type, alt_text, moderation_status, created_at::text
+      `);
+      const rows = new Map(retained.rows.map((photo) => [photo.id, photo]));
+      for (const photo of gallery.prepared)
+        rows.set(photo.id, {
+          id: photo.id,
+          storage_object_key: photo.key,
+          width_px: photo.width,
+          height_px: photo.height,
+          mime_type: "image/webp",
+          alt_text: null,
+          moderation_status: "PENDING",
+          created_at: new Date().toISOString(),
+        });
+
+      let slot = 0;
+      for (const id of gallery.order) {
+        const photo = rows.get(id);
+        if (!photo && current.parent && current.photos.includes(id)) continue;
+        if (!photo)
+          throw new ProjectPhotoConflict("A photo is no longer available. Reopen the editor.");
+        ++slot;
+        await tx.execute(sql`
+          INSERT INTO portfolio_item_media (id, portfolio_item_id, storage_object_key, display_order,
+            media_role, alt_text, width_px, height_px, mime_type, moderation_status, created_at)
+          VALUES (${id}::uuid, ${itemId}::uuid, ${photo.storage_object_key}, ${slot},
+            ${slot === 1 ? "COVER" : "GALLERY"}, ${photo.alt_text}, ${photo.width_px},
+            ${photo.height_px}, ${photo.mime_type}, ${photo.moderation_status}, ${photo.created_at}::timestamptz)
+        `);
+      }
+      if (current.parent)
+        await tx.execute(sql`UPDATE portfolio_items SET revision_photo_plan = ${uuidList(gallery.order)}
+          WHERE id = ${itemId}::uuid`);
+    }
 
     await tx.execute(sql`
       DELETE FROM portfolio_item_cities WHERE portfolio_item_id = ${itemId}::uuid

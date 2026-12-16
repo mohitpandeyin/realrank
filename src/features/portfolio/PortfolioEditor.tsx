@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { Pencil, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Textarea } from "@/components/ui/Field";
@@ -11,7 +11,8 @@ import {
   roomConfigurations,
   type PortfolioOptions,
 } from "./details";
-import { featureProject, saveProject } from "./actions";
+import { featureProject, requestPhotoUpload, saveProject } from "./actions";
+import { ProjectPhotos, type ProjectPhoto } from "./ProjectPhotos";
 import styles from "./Portfolio.module.css";
 
 type EditorProps = {
@@ -63,6 +64,9 @@ export function PortfolioEditor({ entityId, item, options, publishedItem }: Edit
         ref={dialog}
         className={styles.dialog}
         aria-label={publishedItem ? "Edit project" : item ? "Edit draft" : "Add project"}
+        onCancel={(event) => {
+          if (dialog.current?.querySelector('form[aria-busy="true"]')) event.preventDefault();
+        }}
         onClose={() => {
           setOpen(false);
           trigger.current?.focus();
@@ -93,6 +97,7 @@ export function PortfolioEditor({ entityId, item, options, publishedItem }: Edit
                 item={item}
                 options={options}
                 published={Boolean(publishedItem)}
+                publicPhotos={publishedItem?.photoIds}
                 cancel={close}
                 done={() => {
                   setSaved(true);
@@ -168,6 +173,7 @@ function ProjectForm({
   item,
   options,
   published,
+  publicPhotos,
   cancel,
   done,
 }: {
@@ -175,10 +181,63 @@ function ProjectForm({
   entityId: string;
   item?: PortfolioItem;
   published: boolean;
+  publicPhotos?: string[];
   cancel: () => void;
   done: () => void;
 }) {
-  const [state, action, pending] = useActionState(saveProject, {});
+  const [initialIds] = useState(() => item?.editorPhotoIds ?? []);
+  const [photos, setPhotos] = useState<ProjectPhoto[]>(() => {
+    const readable = new Set([...(item?.photoIds ?? []), ...(publicPhotos ?? [])]);
+    return initialIds.map((id) => ({
+      id,
+      src: readable.has(id) ? `/api/portfolio/media/${id}` : undefined,
+    }));
+  });
+  const [editingPhoto, setEditingPhoto] = useState(false);
+  const [uploadStatus, setUploadStatus] = useState("");
+  const [state, action, pending] = useActionState(
+    async (_previous: { error?: string; saved?: boolean }, data: FormData) => {
+      if (editingPhoto) return {};
+      const changed =
+        photos.length !== initialIds.length ||
+        photos.some(({ id }, index) => id !== initialIds[index]);
+      if (!changed) return saveProject({}, data);
+      const order: string[] = [];
+      const uploads: string[] = [];
+      try {
+        for (const [index, photo] of photos.entries()) {
+          if (!photo.file) {
+            order.push(photo.id);
+            continue;
+          }
+          setUploadStatus(`Uploading photo ${index + 1} of ${photos.length}…`);
+          const upload = await requestPhotoUpload({
+            entityId,
+            bytes: photo.file.size,
+            mime: photo.file.type,
+          });
+          if ("error" in upload) return { error: upload.error };
+          const response = await fetch(upload.url, {
+            method: "PUT",
+            headers: { "Content-Type": photo.file.type },
+            body: photo.file,
+            signal: AbortSignal.timeout(25000),
+          });
+          if (!response.ok)
+            return { error: `Photo ${index + 1} couldn’t upload. Try saving again.` };
+          order.push(upload.uploadId);
+          uploads.push(upload.uploadId);
+        }
+        setUploadStatus(uploads.length ? "Preparing project photos…" : "");
+        return await saveProject({}, data, { previous: initialIds, order, uploads });
+      } catch {
+        return { error: "The photos couldn’t upload. Try saving again." };
+      } finally {
+        setUploadStatus("");
+      }
+    },
+    {},
+  );
   useEffect(() => {
     if (state.saved) done();
   }, [state.saved, done]);
@@ -194,7 +253,16 @@ function ProjectForm({
   const selectedType = types.find(({ id }) => id === typeId);
   const prefix = item?.id ?? "new-project";
   return (
-    <form action={action} className={styles.form} aria-busy={pending}>
+    <form
+      className={styles.form}
+      aria-busy={pending}
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (pending || editingPhoto) return;
+        const data = new FormData(event.currentTarget);
+        startTransition(() => action(data));
+      }}
+    >
       <div className={styles.heading}>
         <h2>{published ? "Edit project" : item ? "Edit draft" : "New portfolio item"}</h2>
         <button
@@ -202,6 +270,7 @@ function ProjectForm({
           type="button"
           aria-label="Close portfolio editor"
           onClick={cancel}
+          disabled={pending}
         >
           <X size={19} aria-hidden="true" />
         </button>
@@ -263,6 +332,12 @@ function ProjectForm({
           defaultValue={item?.price ? String(Number(item.price) / 100) : ""}
         />
       </Field>
+      <ProjectPhotos
+        photos={photos}
+        onChange={setPhotos}
+        pending={pending}
+        onEditing={setEditingPhoto}
+      />
       <details className={styles.details}>
         <summary>Add more details</summary>
         <div className={styles.form}>
@@ -410,12 +485,13 @@ function ProjectForm({
           </div>
         </div>
       </details>
+      {uploadStatus && <p role="status">{uploadStatus}</p>}
       {state.error && <p role="alert">{state.error}</p>}
       <div className={styles.actions}>
-        <Button type="button" onClick={cancel}>
+        <Button type="button" onClick={cancel} disabled={pending}>
           Cancel
         </Button>
-        <Button variant="primary" type="submit" disabled={pending}>
+        <Button variant="primary" type="submit" disabled={pending || editingPhoto}>
           {pending ? "Saving…" : published ? "Save changes as draft" : "Save draft"}
         </Button>
       </div>

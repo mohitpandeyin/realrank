@@ -6,11 +6,17 @@ import { z } from "zod";
 import { ownerCookie, readOwnerSession } from "@/server/auth/paid-onboarding";
 import {
   savePortfolioDraft,
+  ProjectPhotoConflict,
   submitPortfolioDraft,
   setPortfolioFeature,
 } from "@/server/db/queries/portfolio";
 import { isPaymentToken } from "@/server/payments/session-token";
-import { startPhotoUpload, finishPhotoUpload } from "@/server/media/portfolio-photos";
+import {
+  ownsProjectGallery,
+  prepareProjectPhotos,
+  startPhotoUpload,
+} from "@/server/media/portfolio-photos";
+import { projectPhotoPlan } from "./photo-plan";
 import { maxPhotoBytes, photoTypes } from "./photo-limits";
 
 const form = z.object({
@@ -40,6 +46,7 @@ const form = z.object({
 export async function saveProject(
   _state: { error?: string; saved?: boolean },
   data: FormData,
+  photoSelection?: unknown,
 ): Promise<{ error?: string; saved?: boolean }> {
   const token = (await cookies()).get(ownerCookie)?.value;
   const owner = isPaymentToken(token) ? await readOwnerSession(token) : null;
@@ -50,21 +57,38 @@ export async function saveProject(
   });
   if (!parsed.success)
     return { error: "Check the title, location and price. Use whole rupees for the price." };
+  const gallery =
+    photoSelection === undefined ? undefined : projectPhotoPlan.safeParse(photoSelection);
+  if (gallery && !gallery.success)
+    return { error: "Check the selected project photos and try again." };
   const { price, cityId, categoryId, typeId, purpose, area, ...input } = parsed.data;
   try {
-    const error = await savePortfolioDraft(owner.id, {
-      ...input,
-      cityId: cityId || null,
-      categoryId: categoryId || null,
-      typeId: typeId || null,
-      purpose: purpose || null,
-      area: area || null,
-      price: price ? Number(price) * 100 : null,
-    });
+    const plan = gallery?.data;
+    if (plan?.uploads.length && !(await ownsProjectGallery(owner.id, input.entityId)))
+      return { error: "This listing is no longer available to edit." };
+    const prepared = plan?.uploads.length
+      ? await prepareProjectPhotos(owner.id, input.entityId, plan.uploads).catch(() => null)
+      : [];
+    if (!prepared)
+      return { error: "A photo couldn’t be processed. Choose a valid image and try again." };
+    const error = await savePortfolioDraft(
+      owner.id,
+      {
+        ...input,
+        cityId: cityId || null,
+        categoryId: categoryId || null,
+        typeId: typeId || null,
+        purpose: purpose || null,
+        area: area || null,
+        price: price ? Number(price) * 100 : null,
+      },
+      plan && { ...plan, prepared },
+    );
     if (error) return { error };
     revalidatePath("/manage");
     return { saved: true };
-  } catch {
+  } catch (error) {
+    if (error instanceof ProjectPhotoConflict) return { error: error.message };
     return { error: "We couldn’t save your draft. Please try again." };
   }
 }
@@ -87,12 +111,16 @@ export async function submitProject(
   }
 }
 
-export async function requestPhotoUpload(details: { itemId: string; bytes: number; mime: string }) {
+export async function requestPhotoUpload(details: {
+  entityId: string;
+  bytes: number;
+  mime: string;
+}) {
   const token = (await cookies()).get(ownerCookie)?.value;
   const owner = isPaymentToken(token) ? await readOwnerSession(token) : null;
   const input = z
     .object({
-      itemId: z.uuid(),
+      entityId: z.uuid(),
       bytes: z.number().int().min(1).max(maxPhotoBytes),
       mime: z.enum(photoTypes),
     })
@@ -100,24 +128,9 @@ export async function requestPhotoUpload(details: { itemId: string; bytes: numbe
   if (!owner || !input.success)
     return { error: "Choose a JPEG, PNG or WebP photo up to 5 MB." } as const;
   try {
-    return await startPhotoUpload(owner.id, input.data.itemId, input.data.bytes, input.data.mime);
+    return await startPhotoUpload(owner.id, input.data.entityId, input.data.bytes, input.data.mime);
   } catch {
     return { error: "Couldn’t prepare this photo for upload." } as const;
-  }
-}
-
-export async function attachPhoto(itemId: string, uploadId: string): Promise<{ error?: string }> {
-  const token = (await cookies()).get(ownerCookie)?.value;
-  const owner = isPaymentToken(token) ? await readOwnerSession(token) : null;
-  if (!owner || !z.uuid().safeParse(itemId).success || !z.uuid().safeParse(uploadId).success)
-    return { error: "This photo could not be attached." };
-  try {
-    const error = await finishPhotoUpload(owner.id, itemId, uploadId);
-    if (error) return { error };
-    revalidatePath("/manage");
-    return {};
-  } catch {
-    return { error: "This photo could not be processed. Check the image and try again." };
   }
 }
 

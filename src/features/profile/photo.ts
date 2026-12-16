@@ -1,4 +1,5 @@
-export const maxProfilePhotoSourceBytes = 8 * 1024 * 1024;
+export const maxProfilePhotoSourceMB = 3;
+export const maxProfilePhotoSourceBytes = maxProfilePhotoSourceMB * 1024 * 1024;
 export const maxProfilePhotoBytes = 1024 * 1024;
 export const maxStoredProfilePhotoBytes = 200 * 1024;
 export const profilePhotoSize = 400;

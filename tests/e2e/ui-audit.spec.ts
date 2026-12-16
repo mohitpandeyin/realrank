@@ -63,7 +63,7 @@ test("seeded owner profile and project match the shared responsive flow", async 
   page,
   context,
   baseURL,
-}) => {
+}, testInfo) => {
   test.skip(process.env.RR_E2E_SEEDED !== "1", "Requires the disposable database");
   test.setTimeout(60_000);
   const connection = process.env.DATABASE_URL;
@@ -112,9 +112,21 @@ test("seeded owner profile and project match the shared responsive flow", async 
           })
             .png()
             .toBuffer();
-          await dialog
-            .getByLabel("Profile photo file")
-            .setInputFiles({ name: "profile-preview.png", mimeType: "image/png", buffer: png });
+          const picker = dialog.getByLabel("Profile photo file");
+          const mobile = testInfo.project.name === "mobile-chromium" && width === 375;
+          if (mobile) {
+            await picker.setInputFiles({
+              name: "oversized.png",
+              mimeType: "image/png",
+              buffer: Buffer.alloc(3 * 1024 * 1024 + 1),
+            });
+            await expect(dialog.getByRole("alert")).toContainText("up to 3 MB");
+          }
+          await picker.setInputFiles({
+            name: "profile-preview.png",
+            mimeType: "image/png",
+            buffer: png,
+          });
           const crop = dialog.getByRole("region", { name: "Adjust photo" });
           const preview = crop.locator("canvas");
           await expect(preview).toBeFocused();
@@ -124,6 +136,36 @@ test("seeded owner profile and project match the shared responsive flow", async 
           const zoom = crop.getByRole("slider", { name: "Zoom" });
           await zoom.press("ArrowRight");
           await expect(zoom).toHaveValue("1.05");
+          if (mobile) {
+            await preview.scrollIntoViewIfNeeded();
+            const box = (await preview.boundingBox())!;
+            const x = box.x + box.width / 2;
+            const y = box.y + box.height / 2;
+            const touches = (halfDistance: number) => [
+              { x: x - halfDistance, y, id: 1 },
+              { x: x + halfDistance, y, id: 2 },
+            ];
+            const touch = await context.newCDPSession(page);
+            try {
+              await touch.send("Input.dispatchTouchEvent", {
+                type: "touchStart",
+                touchPoints: touches(25),
+              });
+              await touch.send("Input.dispatchTouchEvent", {
+                type: "touchMove",
+                touchPoints: touches(50),
+              });
+              await expect(zoom).toHaveValue("2.1");
+              await touch.send("Input.dispatchTouchEvent", {
+                type: "touchMove",
+                touchPoints: touches(25),
+              });
+              await expect(zoom).toHaveValue("1.05");
+            } finally {
+              await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+              await touch.detach();
+            }
+          }
           await crop.getByRole("button", { name: "Fit whole image" }).click();
           await expect(zoom).toBeDisabled();
           const alpha = () =>

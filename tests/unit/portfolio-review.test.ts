@@ -303,3 +303,139 @@ it.skipIf(process.env.RR_TEST_PAYMENT_DB !== "1")(
     ).toEqual(rankBefore);
   },
 );
+
+it.skipIf(process.env.RR_TEST_PAYMENT_DB !== "1")(
+  "round-trips a draft gallery and changes an approved gallery only after review",
+  async () => {
+    const { randomUUID } = await import("node:crypto");
+    const db = getDatabase();
+    const entityId = "20000000-0000-4000-8000-000000000001";
+    const owner = "00000000-0000-4000-8000-000000000001";
+    const cityId = (await ownerPortfolio(owner, entityId)).find(({ cityId }) => cityId)!.cityId;
+    const staff = (
+      await db.execute<{ id: string }>(sql`
+      INSERT INTO staff_accounts (auth_user_id, email, role, status)
+      VALUES (gen_random_uuid(), 'project-photo-plan@example.test', 'reviewer', 'ACTIVE') RETURNING id
+    `)
+    ).rows[0].id;
+    const input = {
+      entityId,
+      id: "",
+      title: "Photo plan fixture",
+      description: "",
+      locality: "",
+      price: null,
+      cityId,
+      categoryId: null,
+      typeId: null,
+      purpose: null,
+      area: null,
+      areaUnit: "SQ_FT",
+      configuration: "",
+      landUseIds: [],
+    };
+    const photo = () => {
+      const id = randomUUID();
+      return { id, key: `portfolio/${entityId}/${id}.webp`, width: 160, height: 120 };
+    };
+    const [a, b, c, d, rejected] = Array.from({ length: 5 }, photo);
+    await expect(
+      savePortfolioDraft(owner, input, {
+        previous: [],
+        order: [b.id, a.id, c.id],
+        uploads: [a.id, b.id, c.id],
+        prepared: [a, b, c],
+      }),
+    ).resolves.toBeNull();
+    const draft = (await ownerPortfolio(owner, entityId)).find(
+      ({ title }) => title === input.title,
+    )!;
+    expect(draft.editorPhotoIds).toEqual([b.id, a.id, c.id]);
+    await expect(
+      savePortfolioDraft(
+        owner,
+        { ...input, id: draft.id },
+        {
+          previous: [b.id, a.id, c.id],
+          order: [c.id, b.id],
+          uploads: [],
+          prepared: [],
+        },
+      ),
+    ).resolves.toBeNull();
+    await expect(
+      savePortfolioDraft(
+        owner,
+        { ...input, id: draft.id },
+        {
+          previous: [b.id, a.id, c.id],
+          order: [],
+          uploads: [],
+          prepared: [],
+        },
+      ),
+    ).rejects.toThrow(/another session/);
+
+    await expect(submitPortfolioDraft(owner, draft.id)).resolves.toBeNull();
+    const submission = (await projectForReview(staff, draft.id))!;
+    await expect(
+      decideProjectReview(staff, draft.id, submission.submitted, "APPROVE", "Approved", [
+        c.id,
+        b.id,
+      ]),
+    ).resolves.toBe(true);
+    expect((await publicPortfolioItem("aarambh-realty", draft.slug))?.photoIds).toEqual([
+      c.id,
+      b.id,
+    ]);
+
+    await expect(
+      savePortfolioDraft(
+        owner,
+        { ...input, id: draft.id },
+        {
+          previous: [c.id, b.id],
+          order: [rejected.id, d.id, b.id],
+          uploads: [d.id, rejected.id],
+          prepared: [d, rejected],
+        },
+      ),
+    ).resolves.toBeNull();
+    const revision = (await ownerPortfolio(owner, entityId)).find(
+      ({ revisionOfId }) => revisionOfId === draft.id,
+    )!;
+    expect(revision.editorPhotoIds).toEqual([rejected.id, d.id, b.id]);
+    expect((await publicPortfolioItem("aarambh-realty", draft.slug))?.photoIds).toEqual([
+      c.id,
+      b.id,
+    ]);
+
+    await expect(submitPortfolioDraft(owner, revision.id)).resolves.toBeNull();
+    const review = (await projectForReview(staff, revision.id))!;
+    expect(review).toMatchObject({
+      photos: [rejected.id, d.id],
+      photoPlan: [rejected.id, d.id, b.id],
+      removedPhotos: 1,
+    });
+    await expect(
+      decideProjectReview(staff, revision.id, review.submitted, "RETURN", "Adjust the gallery", []),
+    ).resolves.toBe(true);
+    expect((await publicPortfolioItem("aarambh-realty", draft.slug))?.photoIds).toEqual([
+      c.id,
+      b.id,
+    ]);
+
+    await expect(submitPortfolioDraft(owner, revision.id)).resolves.toBeNull();
+    const next = (await projectForReview(staff, revision.id))!;
+    await expect(
+      decideProjectReview(staff, revision.id, next.submitted, "APPROVE", "Approved", [d.id]),
+    ).resolves.toBe(true);
+    expect((await publicPortfolioItem("aarambh-realty", draft.slug))?.photoIds).toEqual([
+      d.id,
+      b.id,
+    ]);
+    expect(
+      await db.execute(sql`SELECT 1 FROM portfolio_item_media WHERE id = ${c.id}::uuid`),
+    ).toMatchObject({ rowCount: 0 });
+  },
+);

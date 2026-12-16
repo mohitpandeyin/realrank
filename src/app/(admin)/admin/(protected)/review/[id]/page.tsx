@@ -57,6 +57,8 @@ export default async function AdminProjectReview({ params }: PageProps<"/admin/r
         id={project.id}
         submitted={project.submitted}
         photos={project.photos}
+        photoPlan={project.photoPlan}
+        removedPhotos={project.removedPhotos}
         revision={project.revision}
       />
     </section>

@@ -8,7 +8,7 @@ Configure `R2_ACCOUNT_ID`, `R2_PORTFOLIO_BUCKET`, `R2_ACCESS_KEY_ID` and `R2_SEC
 
 ## Review
 
-Owners save a draft, optionally attach photos, and submit the draft for review. An active primary city is required. A submitted draft is locked until a reviewer returns or approves it.
+Owners can add photos in the project editor before saving a draft, then submit the draft for review. An active primary city is required. A submitted draft is locked until a reviewer returns or approves it.
 
 Reviewers and administrators can open **Review queue** in the staff console, inspect submitted photos, and either return a project with a reason or approve it with the selected photos. A returned project stays private, and the owner sees the reason in My Profile. Each decision records the staff actor. A saved review form can only act on the submission it originally loaded.
 
@@ -57,3 +57,9 @@ SELECT
 ```
 
 All four values must be true. Before activating the new staging build, also confirm no anon, authenticated or service_role API role has execution privileges on the approval function.
+
+## Project photo editing (migration 0020)
+
+Apply `0020_project_photo_plan.sql` before deploying this revision. Existing projects and older draft revisions keep their galleries. The editor previews photos before saving, sends new files directly to private R2 on save, and attaches the resized images and their order with the draft transaction. The first photo is the cover. Editing a published gallery creates a private plan. The public gallery keeps its approved images until staff approval, when retained images and approved new images are applied in the proposed order. A return leaves the public gallery intact.
+
+The existing `pending/` R2 expiration covers raw uploads from cancelled or failed saves. During storage maintenance, reconcile processed objects against `portfolio_item_media`, including removed or replaced photos, and keep a grace period for in-flight saves.

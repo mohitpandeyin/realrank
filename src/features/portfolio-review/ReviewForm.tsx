@@ -14,35 +14,62 @@ export function ReviewForm({
   id,
   submitted,
   photos,
+  photoPlan,
+  removedPhotos = 0,
   revision,
 }: {
   id: string;
   submitted: string;
   photos: string[];
+  photoPlan?: string[] | null;
+  removedPhotos?: number;
   revision?: boolean;
 }) {
   const [state, submit, pending] = useActionState(reviewProject.bind(null, id, submitted), {});
   return (
     <form className={styles.form} action={submit}>
-      {photos.length > 0 && (
+      {removedPhotos > 0 && (
+        <p>
+          {removedPhotos} current {removedPhotos === 1 ? "photo will" : "photos will"} be removed on
+          approval.
+        </p>
+      )}
+      {(photoPlan ?? photos).length > 0 && (
         <fieldset className={reviewStyles.photos}>
-          <legend>{revision ? "New photos to publish" : "Photos to publish"}</legend>
+          <legend>
+            {photoPlan
+              ? "Proposed photo order"
+              : revision
+                ? "New photos to publish"
+                : "Photos to publish"}
+          </legend>
           <div className={reviewStyles.grid}>
-            {photos.map((id, index) => (
-              <label key={id}>
+            {(photoPlan ?? photos).map((id, index) => {
+              const newPhoto = photos.includes(id);
+              const preview = (
                 <Image
                   unoptimized
                   width={240}
                   height={180}
-                  src={`/api/admin/review/photo/${id}`}
-                  alt={`Submitted photo ${index + 1}`}
+                  src={newPhoto ? `/api/admin/review/photo/${id}` : `/api/portfolio/media/${id}`}
+                  alt={`Photo ${index + 1}`}
                 />
-                <span>
-                  <input type="checkbox" name="photos" value={id} defaultChecked /> Publish photo{" "}
-                  {index + 1}
-                </span>
-              </label>
-            ))}
+              );
+              return newPhoto ? (
+                <label key={id}>
+                  {preview}
+                  <span>
+                    <input type="checkbox" name="photos" value={id} defaultChecked /> Publish photo{" "}
+                    {index + 1}
+                  </span>
+                </label>
+              ) : (
+                <div key={id}>
+                  {preview}
+                  <span>Keep photo {index + 1}</span>
+                </div>
+              );
+            })}
           </div>
         </fieldset>
       )}

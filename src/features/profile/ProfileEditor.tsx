@@ -5,7 +5,12 @@ import { Camera, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Textarea } from "@/components/ui/Field";
 import { ProfileAvatar } from "./ProfileAvatar";
-import { maxProfilePhotoSourceBytes, profilePhotoTypes, profilePhotoUrl } from "./photo";
+import {
+  maxProfilePhotoSourceBytes,
+  maxProfilePhotoSourceMB,
+  profilePhotoTypes,
+  profilePhotoUrl,
+} from "./photo";
 import { ProfilePhotoCrop } from "./ProfilePhotoCrop";
 import { saveProfile } from "./actions";
 import styles from "./Profile.module.css";
@@ -137,7 +142,7 @@ function EditForm({
         <ProfileAvatar name={name} src={photo ? photo.url : removePhoto ? undefined : savedPhoto} />
         <div className={styles.rrPhotoFields}>
           <strong>Profile photo</strong>
-          <p id="rr-edit-photo-help">JPEG, PNG or WebP up to 8 MB.</p>
+          <p id="rr-edit-photo-help">JPEG, PNG or WebP up to {maxProfilePhotoSourceMB} MB.</p>
           <input
             ref={picker}
             hidden
@@ -154,7 +159,9 @@ function EditForm({
                 file.size > maxProfilePhotoSourceBytes ||
                 (file.type && !profilePhotoTypes.includes(file.type))
               ) {
-                setPhotoError("Choose a JPEG, PNG or WebP image up to 8 MB.");
+                setPhotoError(
+                  `Choose a JPEG, PNG or WebP image up to ${maxProfilePhotoSourceMB} MB.`,
+                );
                 return;
               }
               setPhotoError("");

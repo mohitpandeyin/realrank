@@ -1,10 +1,31 @@
-import { useEffect, useRef, useState } from "react";
+import { type PointerEvent, useEffect, useRef, useState } from "react";
 import { RotateCw } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { maxProfilePhotoBytes, profilePhotoSize } from "./photo";
 import styles from "./Profile.module.css";
 
 const center = { x: 0, y: 0 };
+type Point = typeof center;
+type CropPose = { offset: Point; zoom: number };
+
+function pointerPosition(event: PointerEvent<HTMLCanvasElement>): Point {
+  const bounds = event.currentTarget.getBoundingClientRect();
+  return {
+    x: (event.clientX - bounds.left) / bounds.width - 0.5,
+    y: (event.clientY - bounds.top) / bounds.height - 0.5,
+  };
+}
+
+function pointerFrame(pointers: Map<number, Point>) {
+  const [first, second] = pointers.values();
+  if (!first) return null;
+  if (!second) return { midpoint: first, distance: 0 };
+  return {
+    midpoint: { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 },
+    distance: Math.hypot(first.x - second.x, first.y - second.y),
+  };
+}
+
 const arrows: Record<string, typeof center> = {
   ArrowLeft: { x: -0.04, y: 0 },
   ArrowRight: { x: 0.04, y: 0 },
@@ -16,18 +37,25 @@ export function ProfilePhotoCrop({
   file,
   onApply,
   onCancel,
+  project = false,
 }: {
   file: File;
   onApply: (file: File) => void;
   onCancel: () => void;
+  project?: boolean;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const drag = useRef<{ x: number; y: number; offset: typeof center }>(null);
+  const pointers = useRef(new Map<number, Point>());
+  const gesture = useRef<{
+    frame: NonNullable<ReturnType<typeof pointerFrame>>;
+    initial: CropPose;
+    current: CropPose;
+  }>(null);
   const [image, setImage] = useState<HTMLImageElement>();
   const [offset, setOffset] = useState(center);
   const [rotation, setRotation] = useState(0);
   const [zoom, setZoom] = useState(1);
-  const [fit, setFit] = useState(false);
+  const [fit, setFit] = useState(project);
   const [error, setError] = useState("");
   const [encoding, setEncoding] = useState(false);
 
@@ -55,36 +83,81 @@ export function ProfilePhotoCrop({
     if (image) canvas.current?.focus();
   }, [image]);
 
-  const size = profilePhotoSize;
+  const width = project ? 1200 : profilePhotoSize;
+  const height = project ? 900 : profilePhotoSize;
   const side = rotation % 2 === 1;
   const imageWidth = image ? (side ? image.naturalHeight : image.naturalWidth) : 1;
   const imageHeight = image ? (side ? image.naturalWidth : image.naturalHeight) : 1;
   const scale = fit
-    ? size / Math.max(imageWidth, imageHeight)
-    : (size * zoom) / Math.min(imageWidth, imageHeight);
-  const roomX = Math.max(0, (imageWidth * scale - size) / 2);
-  const roomY = Math.max(0, (imageHeight * scale - size) / 2);
-  const x = Math.min(roomX, Math.max(-roomX, offset.x * size));
-  const y = Math.min(roomY, Math.max(-roomY, offset.y * size));
+    ? Math.min(width / imageWidth, height / imageHeight)
+    : Math.max(width / imageWidth, height / imageHeight) * zoom;
+  const roomX = Math.max(0, (imageWidth * scale - width) / 2);
+  const roomY = Math.max(0, (imageHeight * scale - height) / 2);
+  const x = Math.min(roomX, Math.max(-roomX, offset.x * width));
+  const y = Math.min(roomY, Math.max(-roomY, offset.y * height));
 
   useEffect(() => {
     const context = canvas.current?.getContext("2d");
     if (!context || !image) return;
-    context.clearRect(0, 0, size, size);
+    context.clearRect(0, 0, width, height);
     context.save();
-    context.translate(size / 2 + x, size / 2 + y);
+    context.translate(width / 2 + x, height / 2 + y);
     context.rotate((rotation * Math.PI) / 2);
-    const width = image.naturalWidth * scale;
-    const height = image.naturalHeight * scale;
-    context.drawImage(image, -width / 2, -height / 2, width, height);
+    const drawnWidth = image.naturalWidth * scale;
+    const drawnHeight = image.naturalHeight * scale;
+    context.drawImage(image, -drawnWidth / 2, -drawnHeight / 2, drawnWidth, drawnHeight);
     context.restore();
-  }, [image, rotation, scale, size, x, y]);
+  }, [image, rotation, scale, width, height, x, y]);
 
-  function move(next: typeof center) {
-    setOffset({
-      x: Math.min(roomX / size, Math.max(-roomX / size, next.x)),
-      y: Math.min(roomY / size, Math.max(-roomY / size, next.y)),
-    });
+  function clampOffset(next: Point, nextZoom: number) {
+    const nextScale = Math.max(width / imageWidth, height / imageHeight) * nextZoom;
+    const limitX = Math.max(0, ((imageWidth * nextScale) / width - 1) / 2);
+    const limitY = Math.max(0, ((imageHeight * nextScale) / height - 1) / 2);
+    return {
+      x: Math.min(limitX, Math.max(-limitX, next.x)),
+      y: Math.min(limitY, Math.max(-limitY, next.y)),
+    };
+  }
+
+  function rebaseGesture() {
+    const frame = pointerFrame(pointers.current);
+    const pose = gesture.current?.current ?? { offset: { x: x / width, y: y / height }, zoom };
+    gesture.current = frame ? { frame, initial: pose, current: pose } : null;
+  }
+
+  function startPointer(event: PointerEvent<HTMLCanvasElement>) {
+    if (fit || encoding || event.button !== 0 || pointers.current.size >= 2) return;
+    if (pointers.current.size && event.pointerType !== "touch") return;
+    pointers.current.set(event.pointerId, pointerPosition(event));
+    rebaseGesture();
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function movePointer(event: PointerEvent<HTMLCanvasElement>) {
+    const active = gesture.current;
+    if (fit || encoding || !active || !pointers.current.has(event.pointerId)) return;
+    pointers.current.set(event.pointerId, pointerPosition(event));
+    const frame = pointerFrame(pointers.current);
+    if (!frame) return;
+
+    const { initial, frame: start } = active;
+    const pinchScale = start.distance > 0 ? frame.distance / start.distance : 1;
+    const nextZoom = Math.min(3, Math.max(1, Math.round(initial.zoom * pinchScale * 20) / 20));
+    const ratio = nextZoom / initial.zoom;
+    const nextOffset = clampOffset(
+      {
+        x: frame.midpoint.x + (initial.offset.x - start.midpoint.x) * ratio,
+        y: frame.midpoint.y + (initial.offset.y - start.midpoint.y) * ratio,
+      },
+      nextZoom,
+    );
+    active.current = { offset: nextOffset, zoom: nextZoom };
+    setOffset(nextOffset);
+    setZoom(nextZoom);
+  }
+
+  function endPointer(event: PointerEvent<HTMLCanvasElement>) {
+    if (pointers.current.delete(event.pointerId)) rebaseGesture();
   }
 
   function apply() {
@@ -92,10 +165,28 @@ export function ProfilePhotoCrop({
     if (!image || !preview) return;
     setEncoding(true);
     setError("");
-    preview.toBlob(
+    let output = preview;
+    if (project && fit) {
+      output = document.createElement("canvas");
+      const exportScale = Math.min(1600 / Math.max(imageWidth, imageHeight), 1);
+      output.width = Math.max(1, Math.round(imageWidth * exportScale));
+      output.height = Math.max(1, Math.round(imageHeight * exportScale));
+      const context = output.getContext("2d");
+      if (!context) {
+        setEncoding(false);
+        setError("We couldn’t prepare this photo.");
+        return;
+      }
+      context.translate(output.width / 2, output.height / 2);
+      context.rotate((rotation * Math.PI) / 2);
+      const drawnWidth = side ? output.height : output.width;
+      const drawnHeight = side ? output.width : output.height;
+      context.drawImage(image, -drawnWidth / 2, -drawnHeight / 2, drawnWidth, drawnHeight);
+    }
+    output.toBlob(
       (blob) => {
         setEncoding(false);
-        if (!blob || blob.size > maxProfilePhotoBytes) {
+        if (!blob || blob.size > (project ? 5 * 1024 * 1024 : maxProfilePhotoBytes)) {
           setError("We couldn’t prepare this photo. Try a different image.");
           return;
         }
@@ -121,42 +212,31 @@ export function ProfilePhotoCrop({
         <>
           <canvas
             ref={canvas}
-            width={size}
-            height={size}
+            width={width}
+            height={height}
             tabIndex={0}
             aria-label="Photo preview"
             aria-describedby="rr-photo-crop-help"
             className={styles.rrCropPreview}
             data-fit={fit}
-            onPointerDown={(event) => {
-              if (fit || encoding || !event.isPrimary || event.button !== 0) return;
-              drag.current = {
-                x: event.clientX,
-                y: event.clientY,
-                offset: { x: x / size, y: y / size },
-              };
-              event.currentTarget.setPointerCapture(event.pointerId);
-            }}
-            onPointerMove={(event) => {
-              if (!event.isPrimary || !drag.current) return;
-              const bounds = event.currentTarget.getBoundingClientRect();
-              move({
-                x: drag.current.offset.x + (event.clientX - drag.current.x) / bounds.width,
-                y: drag.current.offset.y + (event.clientY - drag.current.y) / bounds.height,
-              });
-            }}
-            onLostPointerCapture={() => {
-              drag.current = null;
-            }}
+            onPointerDown={startPointer}
+            onPointerMove={movePointer}
+            onPointerUp={endPointer}
+            onPointerCancel={endPointer}
+            onLostPointerCapture={endPointer}
             onKeyDown={(event) => {
               const direction = arrows[event.key];
               if (!direction || fit || encoding) return;
               event.preventDefault();
-              move({ x: x / size + direction.x, y: y / size + direction.y });
+              setOffset(
+                clampOffset({ x: x / width + direction.x, y: y / height + direction.y }, zoom),
+              );
             }}
           />
           <p id="rr-photo-crop-help">
-            {fit ? "The whole image is visible." : "Drag or use the arrow keys to reposition."}
+            {fit
+              ? "The whole image is visible."
+              : "Drag or use the arrow keys to move. Pinch or use the slider to zoom."}
           </p>
           <div className={styles.rrCropControls}>
             <label>
@@ -169,8 +249,9 @@ export function ProfilePhotoCrop({
                 value={zoom}
                 disabled={fit || encoding}
                 onChange={(event) => {
-                  setOffset({ x: x / size, y: y / size });
-                  setZoom(Number(event.target.value));
+                  const nextZoom = Number(event.target.value);
+                  setOffset(clampOffset({ x: x / width, y: y / height }, nextZoom));
+                  setZoom(nextZoom);
                 }}
               />
             </label>
@@ -187,13 +268,13 @@ export function ProfilePhotoCrop({
             <Button
               type="button"
               disabled={encoding}
-              aria-pressed={fit}
+              aria-pressed={project ? undefined : fit}
               onClick={() => {
                 setFit(!fit);
                 setOffset(center);
               }}
             >
-              Fit whole image
+              {project ? (fit ? "Crop photo" : "Keep whole image") : "Fit whole image"}
             </Button>
           </div>
         </>
