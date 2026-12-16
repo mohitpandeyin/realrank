@@ -16,9 +16,13 @@ export function OwnerPosition({
   entityId: string;
   index: Awaited<ReturnType<typeof getOwnerPosition>>;
 }) {
-  const rankedCities = index.cities.flatMap(({ slug, city, position, firstAmount }) =>
-    slug && city && position ? [{ slug, name: city, position: String(position), firstAmount }] : [],
-  );
+  const rankedCities = index.cities.filter(({ position }) => position !== null);
+  const highestEstimate = rankedCities.reduce((highest, { position, firstAmount }) => {
+    const estimate = Number(firstAmount);
+    return Number(position) > 1 ? Math.max(estimate, highest) : highest;
+  }, 0);
+  const firstAmount =
+    highestEstimate > 0 && highestEstimate <= 999_999_999 ? String(highestEstimate) : null;
   return (
     <section className={styles.section} id="realrank-index" aria-labelledby="rr-owner-index-title">
       <div className={styles.sectionHead}>
@@ -40,7 +44,7 @@ export function OwnerPosition({
         <p>No active cities yet.</p>
       )}
       {rankedCities.length > 0 && (
-        <RankTopUp key={entityId} entityId={entityId} cities={rankedCities} />
+        <RankTopUp key={entityId} entityId={entityId} firstAmount={firstAmount} />
       )}
     </section>
   );

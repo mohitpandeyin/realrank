@@ -206,3 +206,9 @@
     font-size: 1.3rem;
   }
 }
+
+.topUpHelp {
+  margin: 0;
+  color: var(--rr-color-muted);
+  font-size: var(--rr-font-size-3);
+}

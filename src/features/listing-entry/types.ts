@@ -6,7 +6,7 @@ export type ListingCheckout = Readonly<{
   publicKeyId: string;
   amountPaise: number;
   currency: "INR";
-  estimatedPosition: number;
+  estimatedPosition: number | null;
   expiresAt: string;
 }>;
 

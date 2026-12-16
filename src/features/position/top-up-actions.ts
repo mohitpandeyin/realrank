@@ -16,7 +16,6 @@ import {
 
 const inputSchema = z.object({
   entityId: z.uuid(),
-  citySlug: z.string().regex(/^[a-z0-9-]{1,120}$/),
   amount: listingEntrySchema.shape.rankAmount,
   claimFirst: z.boolean(),
 });
@@ -33,14 +32,13 @@ export async function startRankTopUp(
 
   const input = inputSchema.safeParse({
     entityId,
-    citySlug: form.get("city"),
     amount: form.get("amount"),
     claimFirst: form.get("claimFirst") === "true",
   });
   if (!input.success)
     return {
       status: "error",
-      message: input.error.issues[0]?.message ?? "Check your amount and city.",
+      message: input.error.issues[0]?.message ?? "Check your amount.",
     };
   const token = makePaymentToken();
   try {
@@ -49,7 +47,6 @@ export async function startRankTopUp(
       {
         ownerId: owner.id,
         entityId: input.data.entityId,
-        citySlug: input.data.citySlug,
         amountRupees: BigInt(input.data.amount),
         statusTokenHash: tokenDigest(token),
         claimFirst: input.data.claimFirst,

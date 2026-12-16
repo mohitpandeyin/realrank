@@ -118,6 +118,7 @@ describe.skipIf(process.env.RR_TEST_PAYMENT_DB !== "1")(
     });
 
     it("credits an existing owner exactly once and never starts onboarding", async () => {
+      const db = getDatabase();
       const ownerId = "00000000-0000-4000-8000-000000000001";
       const entityId = "20000000-0000-4000-8000-000000000001";
       const token = makePaymentToken();
@@ -133,16 +134,12 @@ describe.skipIf(process.env.RR_TEST_PAYMENT_DB !== "1")(
       const input = {
         ownerId,
         entityId,
-        citySlug: "indore",
         amountRupees: 10n,
         statusTokenHash: tokenDigest(token),
         claimFirst: false,
       };
       await expect(
         createOwnerTopUp({ ...input, ownerId: randomUUID() }, gateway),
-      ).resolves.toHaveProperty("error");
-      await expect(
-        createOwnerTopUp({ ...input, citySlug: "ujjain" }, gateway),
       ).resolves.toHaveProperty("error");
       await expect(
         createOwnerTopUp({ ...input, claimFirst: true }, gateway),
@@ -152,6 +149,12 @@ describe.skipIf(process.env.RR_TEST_PAYMENT_DB !== "1")(
       const result = await createOwnerTopUp(input, gateway);
       if (!("checkout" in result)) throw new Error(result.error);
       const checkout = result.checkout;
+      expect(checkout.estimatedPosition).toBeNull();
+      expect(gateway.createOrder).toHaveBeenCalledWith(
+        expect.objectContaining({
+          notes: { checkout_id: checkout.checkoutId, intent: "RANK_TOP_UP" },
+        }),
+      );
       expect(await getOwnerPosition(ownerId, entityId)).toEqual(before);
       const payload = {
         event: "payment.captured",
@@ -177,6 +180,22 @@ describe.skipIf(process.env.RR_TEST_PAYMENT_DB !== "1")(
       const after = await getOwnerPosition(ownerId, entityId);
       expect(BigInt(after.total)).toBe(BigInt(before.total) + 1000n);
       expect(after.cities.map(({ slug }) => slug)).toEqual(before.cities.map(({ slug }) => slug));
+      const credits = await db.execute(sql`
+        SELECT c.requested_city_id AS checkout_city, q.requested_city_id AS pending_city,
+          l.requested_city_id AS allocation_city
+        FROM pending_checkouts c JOIN pending_checkout_line_items q ON q.pending_checkout_id = c.id
+        JOIN payments p ON p.pending_checkout_id = c.id JOIN payment_line_items l ON l.payment_id = p.id
+        WHERE c.id = ${checkout.checkoutId}::uuid
+      `);
+      expect(credits.rows).toEqual([
+        { checkout_city: null, pending_city: null, allocation_city: null },
+      ]);
+      const rankings = await db.execute<{ shared_total: string }>(sql`
+        SELECT shared_total_ranking_credit_paise::text AS shared_total FROM public_city_rankings
+        WHERE entity_id = ${entityId}::uuid
+      `);
+      expect(rankings.rows.length).toBeGreaterThan(1);
+      expect(rankings.rows.every(({ shared_total }) => shared_total === after.total)).toBe(true);
       await expect(readPaymentStatus(checkout.checkoutId, token)).resolves.toMatchObject({
         checkout_status: "CAPTURED",
         payment_status: "CAPTURED",

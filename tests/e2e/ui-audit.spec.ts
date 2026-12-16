@@ -100,6 +100,12 @@ test("seeded owner profile and project match the shared responsive flow", async 
         await expect(control).toHaveCSS("border-top-style", "solid");
         await expect(control).toHaveCSS("border-top-width", "1px");
       }
+      const rank = page.getByRole("region", { name: "Realrank Index", exact: true });
+      await expect(rank.getByRole("combobox")).toHaveCount(0);
+      await expect(
+        rank.getByRole("list", { name: "City positions" }).getByRole("listitem"),
+      ).toHaveCount(2);
+      await expect(rank.getByRole("textbox", { name: "Rank top-up in rupees" })).toBeVisible();
       for (const trigger of ["Edit profile", "+ Add project", "Account"]) {
         const button = page.getByRole("button", { name: trigger, exact: true });
         await button.focus();

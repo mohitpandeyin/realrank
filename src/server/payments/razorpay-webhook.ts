@@ -131,7 +131,7 @@ export async function processRazorpayWebhook(
         checkout_entity_id: string | null;
         entity_name: string;
         phone_e164: string;
-        city_id: string;
+        city_id: string | null;
         amount_paise: string | bigint;
         purpose: "RANK_CONTRIBUTION" | "CITY_SLOT_PURCHASE";
       };
@@ -181,8 +181,12 @@ export async function processRazorpayWebhook(
         `);
         return { status: "processed" as const };
       }
-      if (!payment.entity_name || !payment.phone_e164 || !payment.city_id) {
-        throw new Error("Checkout is missing required new-entity data.");
+      if (
+        !payment.entity_name ||
+        !payment.phone_e164 ||
+        (payment.checkout_intent !== "RANK_TOP_UP" && !payment.city_id)
+      ) {
+        throw new Error("Checkout is missing required data.");
       }
       if (!["ORDERED", "PAYMENT_PENDING"].includes(payment.checkout_status)) {
         throw new Error("Checkout is not in a capturable state.");

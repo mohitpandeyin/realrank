@@ -21,7 +21,7 @@ export type NewEntityCheckout = Readonly<{
   orderId: string;
   amountPaise: number;
   currency: "INR";
-  estimatedPosition: number;
+  estimatedPosition: number | null;
   expiresAt: string;
 }>;
 
@@ -102,7 +102,11 @@ async function issueGatewayOrder(
   entityId: string | null,
   intent: "NEW_ENTITY" | "RANK_TOP_UP" | "CITY_SLOT_PURCHASE",
   amountPaise: bigint,
-  quoteResult: CheckoutQuoteRow,
+  quoteResult: {
+    city_name: string | null;
+    estimated_position: number | string | null;
+    expires_at: string | Date;
+  },
   gateway: PaymentGateway,
 ): Promise<NewEntityCheckout> {
   const order = await gateway.createOrder({
@@ -111,7 +115,7 @@ async function issueGatewayOrder(
     receipt: `rr_${checkoutId.replaceAll("-", "").slice(0, 32)}`,
     notes: {
       checkout_id: checkoutId,
-      city: quoteResult.city_name,
+      ...(quoteResult.city_name ? { city: quoteResult.city_name } : {}),
       intent,
     },
   });
@@ -142,7 +146,8 @@ async function issueGatewayOrder(
     orderId: order.id,
     amountPaise: Number(order.amountPaise),
     currency: order.currency,
-    estimatedPosition: Number(quoteResult.estimated_position),
+    estimatedPosition:
+      quoteResult.estimated_position === null ? null : Number(quoteResult.estimated_position),
     expiresAt,
   };
 }
@@ -151,7 +156,6 @@ export async function createOwnerTopUp(
   input: {
     ownerId: string;
     entityId: string;
-    citySlug: string;
     amountRupees: bigint;
     statusTokenHash: string;
     claimFirst: boolean;
@@ -171,23 +175,24 @@ export async function createOwnerTopUp(
     `)
     ).rows[0];
     if (!entity) return { error: "This listing is no longer available to top up." } as const;
-    const projectedTotal = BigInt(entity.total) + amountPaise;
     const quote = (
-      await tx.execute<CheckoutQuoteRow>(sql`
-      SELECT c.id AS city_id, c.canonical_name AS city_name,
-             1 + (SELECT count(*) FROM public_city_rankings r WHERE r.city_id = c.id
-                  AND r.entity_id <> ${input.entityId}::uuid
-                  AND r.shared_total_ranking_credit_paise >= ${projectedTotal}) AS estimated_position,
-             COALESCE((SELECT max(r.shared_total_ranking_credit_paise) FROM public_city_rankings r WHERE r.city_id = c.id
-                  AND r.entity_id <> ${input.entityId}::uuid), 0) AS top_total_paise,
-             now() + interval '2 minutes' AS expires_at
-      FROM cities c JOIN city_listings l ON l.city_id = c.id
-      WHERE c.slug = ${input.citySlug} AND c.realrank_status = 'LIVE'
-        AND l.entity_id = ${input.entityId}::uuid AND l.unassigned_at IS NULL AND l.publication_status = 'PUBLISHED'
-      FOR SHARE OF l
+      await tx.execute<{ top_total_paise: string; expires_at: Date }>(sql`
+      WITH active_cities AS (
+        SELECT c.id
+        FROM cities c JOIN city_listings l ON l.city_id = c.id
+        WHERE c.realrank_status = 'LIVE' AND l.entity_id = ${input.entityId}::uuid
+          AND l.unassigned_at IS NULL AND l.publication_status = 'PUBLISHED'
+        FOR SHARE OF l
+      )
+      SELECT COALESCE(max(r.shared_total_ranking_credit_paise), 0) AS top_total_paise,
+        now() + interval '2 minutes' AS expires_at
+      FROM active_cities c
+      LEFT JOIN public_city_rankings r ON r.city_id = c.id AND r.entity_id <> ${input.entityId}::uuid
+      HAVING count(c.id) > 0
     `)
     ).rows[0];
-    if (!quote) return { error: "Choose one of your active cities." } as const;
+    if (!quote)
+      return { error: "Your profile needs an active city before you can top up." } as const;
     if (input.claimFirst) {
       const difference = BigInt(quote.top_total_paise) - BigInt(entity.total);
       const minimum = difference >= 0n ? difference / 100n + 1n : 10n;
@@ -198,15 +203,14 @@ export async function createOwnerTopUp(
     }
     await tx.execute(sql`
       INSERT INTO pending_checkouts (id, entity_id, requested_entity_name, requested_contact_phone_e164,
-        requested_city_id, intent, status, idempotency_key, expires_at, status_token_hash)
+        intent, status, idempotency_key, expires_at, status_token_hash)
       VALUES (${checkoutId}::uuid, ${input.entityId}::uuid, ${entity.name}, ${entity.phone},
-        ${quote.city_id}::uuid, 'RANK_TOP_UP', 'CREATED', ${`rank-top-up:${checkoutId}`}, ${quote.expires_at}, ${input.statusTokenHash})
+        'RANK_TOP_UP', 'CREATED', ${`rank-top-up:${checkoutId}`}, ${quote.expires_at}, ${input.statusTokenHash})
     `);
     await tx.execute(sql`
-      INSERT INTO pending_checkout_line_items (pending_checkout_id, purpose, entity_id, requested_city_id,
-          target_position, quoted_competitor_total_paise, amount_paise, quote_expires_at)
-      VALUES (${checkoutId}::uuid, 'RANK_CONTRIBUTION', ${input.entityId}::uuid, ${quote.city_id}::uuid,
-        ${Number(quote.estimated_position)}, ${BigInt(quote.top_total_paise)}, ${amountPaise}, ${quote.expires_at})
+      INSERT INTO pending_checkout_line_items (pending_checkout_id, purpose, entity_id, amount_paise, quote_expires_at)
+      VALUES (${checkoutId}::uuid, 'RANK_CONTRIBUTION', ${input.entityId}::uuid,
+        ${amountPaise}, ${quote.expires_at})
     `);
     return { quote } as const;
   });
@@ -217,7 +221,7 @@ export async function createOwnerTopUp(
       input.entityId,
       "RANK_TOP_UP",
       amountPaise,
-      result.quote,
+      { city_name: null, estimated_position: null, expires_at: result.quote.expires_at },
       gateway,
     ),
   };

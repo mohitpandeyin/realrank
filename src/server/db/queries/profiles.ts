@@ -125,13 +125,15 @@ export async function saveOwnerProfile(
   });
 }
 
-// Only owner-facing requests are selected; internal staff notes never leave the admin area.
+// Keep the historical staging acceptance entry in the audit log but out of the owner view.
 export async function ownerEntityReview(ownerId: string, entityId: string) {
   return (
     (
       await getDatabase().execute<{ moderation_status: string; request: string | null }>(sql`
     SELECT e.moderation_status,
       (SELECT a.reason FROM entity_review_activity a WHERE a.entity_id = e.id AND a.action = 'REQUEST_CHANGES'
+        AND NOT (e.public_slug LIKE 'test-realty-%'
+          AND a.reason = 'Staging QA — owner change request acceptance; no action needed.')
         ORDER BY a.created_at DESC, a.id DESC LIMIT 1) AS request
     FROM entities e WHERE e.id = ${entityId}::uuid AND e.owner_account_id = ${ownerId}::uuid
   `)

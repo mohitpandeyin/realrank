@@ -11,15 +11,13 @@ import styles from "./OwnerPosition.module.css";
 
 export function RankTopUp({
   entityId,
-  cities,
+  firstAmount,
 }: {
   entityId: string;
-  cities: { slug: string; name: string; position: string; firstAmount: string }[];
+  firstAmount: string | null;
 }) {
-  const [slug, setSlug] = useState(cities[0].slug);
   const [amount, setAmount] = useState("10");
   const [claimFirst, setClaimFirst] = useState(false);
-  const city = cities.find(({ slug: candidate }) => candidate === slug) ?? cities[0];
   const [state, action, pending] = useActionState(
     startRankTopUp.bind(null, entityId),
     initialListingEntryState,
@@ -31,28 +29,9 @@ export function RankTopUp({
   }
   return (
     <form action={action} className={styles.cityForm}>
-      {cities.length > 1 ? (
-        <>
-          <label htmlFor="rr-top-up-city">Target city</label>
-          <select
-            id="rr-top-up-city"
-            name="city"
-            value={city.slug}
-            onChange={(event) => {
-              setSlug(event.target.value);
-              setClaimFirst(false);
-            }}
-          >
-            {cities.map(({ slug, name }) => (
-              <option key={slug} value={slug}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </>
-      ) : (
-        <input type="hidden" name="city" value={city.slug} />
-      )}
+      <p className={styles.topUpHelp}>
+        Top-ups add to your shared Rank total across all active cities.
+      </p>
       <input type="hidden" name="claimFirst" value={String(claimFirst)} />
       <div className={styles.topUpRow}>
         <div className={styles.amountControls}>
@@ -81,13 +60,14 @@ export function RankTopUp({
           >
             <Plus size={16} aria-hidden="true" />
           </Button>
-          {city.position !== "1" && (
+          {firstAmount && (
             <Button
               type="button"
-              aria-label={`Use ${formatRankAmount(city.firstAmount)} to claim #1 in ${city.name}`}
-              title="Use the estimated first-place amount"
+              aria-label={`Use ${formatRankAmount(firstAmount)} for estimated #1 across active cities`}
+              title="Estimate #1 across active cities"
+              disabled={pending}
               onClick={() => {
-                setAmount(city.firstAmount);
+                setAmount(firstAmount);
                 setClaimFirst(true);
               }}
             >
@@ -105,7 +85,7 @@ export function RankTopUp({
       </div>
       {claimFirst && (
         <small>
-          Estimated #1 in {city.name}. Positions can change before payment is confirmed.
+          Estimated #1 across active cities. Positions can change before payment is confirmed.
         </small>
       )}
       {(checkoutError || state.message) && <p role="alert">{checkoutError || state.message}</p>}

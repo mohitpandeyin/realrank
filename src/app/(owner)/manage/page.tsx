@@ -91,10 +91,9 @@ export default async function ManagePage({
         <p role="status">Your public listing is suspended. Contact support for assistance.</p>
       )}
       {review?.request && (
-        <section aria-label="Profile changes requested">
-          <h2>Latest requested changes</h2>
-          <p>{review.request}</p>
-        </section>
+        <p role="status">
+          <strong>Profile changes requested.</strong> {review.request}
+        </p>
       )}
       <ProfileIndex index={index} owner />
       <PortfolioGrid
