@@ -105,7 +105,8 @@ test("published projects, featured order and inventory filters stay consistent a
         .png()
         .toBuffer(),
     });
-    await add.getByLabel("Project title").fill("Unsaved gallery preview");
+    await add.getByLabel("Project title").fill("Directly published fixture");
+    await add.getByLabel("City", { exact: true }).selectOption(city);
     await picker.setInputFiles([
       await fixture("wide.png", "#ae5232"),
       await fixture("second.png", "#347e64"),
@@ -144,68 +145,46 @@ test("published projects, featured order and inventory filters stay consistent a
     await photoActions.getByRole("button", { name: "Remove" }).click();
     await expect(photoActions).toHaveCount(0);
     await expect(photos).toHaveCount(1);
-    await add.getByRole("button", { name: "Save draft", exact: true }).click();
+    await add.getByRole("button", { name: "Publish", exact: true }).click();
     await expect(add.getByRole("alert")).toHaveText("Photo storage is unavailable.");
-    await expect(add.getByLabel("Project title")).toHaveValue("Unsaved gallery preview");
+    await expect(add.getByLabel("Project title")).toHaveValue("Directly published fixture");
     await expect(photos).toHaveCount(1);
     expect(await add.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-    await add.getByRole("button", { name: "Close portfolio editor" }).click();
-    await expect(portfolio.getByText("Unsaved gallery preview")).toHaveCount(0);
+    await photos.first().click();
+    await photoActions.getByRole("button", { name: "Remove" }).click();
+    await add.getByRole("button", { name: "Publish", exact: true }).click();
+    await expect(add).toHaveCount(0);
+    await page.goto(profile);
+    await expect(portfolio.getByRole("link", { name: /Directly published fixture/ })).toBeVisible();
+    await db.query(
+      "UPDATE portfolio_items SET publication_status='ARCHIVED' WHERE entity_id=$1 AND title='Directly published fixture'",
+      [entity],
+    );
+    await page.goto(manage);
 
-    const edit = portfolio.getByRole("button", { name: "Edit project: Fixture project 1" });
-    await edit.click();
+    await portfolio.getByRole("button", { name: "Edit project: Fixture project 1" }).click();
     let dialog = page.getByRole("dialog", { name: "Edit project" });
     await expect(dialog).toBeVisible();
     await dialog.getByLabel("Project title").fill("Updated fixture project");
-    await dialog.getByLabel("Description").fill("A private revision before review.");
-    await dialog.getByRole("button", { name: "Save changes as draft" }).click();
+    await dialog.getByLabel("Description").fill("Changes are live after saving.");
+    await dialog.getByRole("button", { name: "Save changes", exact: true }).click();
     await expect(dialog).toHaveCount(0);
-    await expect(portfolio.getByText("Draft changes", { exact: true })).toBeVisible();
-    await expect(portfolio.getByText("Fixture project 1", { exact: true })).toBeVisible();
+    await expect(portfolio.getByRole("button", { name: /submit.*review/i })).toHaveCount(0);
     await page.goto(profile + "/portfolio/project-1");
     await expect(
-      page.getByRole("heading", { name: "Fixture project 1", exact: true }),
+      page.getByRole("heading", { name: "Updated fixture project", exact: true }),
     ).toBeVisible();
+    await expect(page.getByText("Changes are live after saving.", { exact: true })).toBeVisible();
     await page.goto(manage);
-    await portfolio.getByRole("button", { name: "Submit changes for review" }).click();
-    await expect(portfolio.getByText("Changes in review", { exact: true })).toBeVisible();
+    const edit = portfolio.getByRole("button", { name: "Edit project: Updated fixture project" });
     await edit.click();
     dialog = page.getByRole("dialog", { name: "Edit project" });
-    await expect(dialog.getByText(/Changes are in review/)).toBeVisible();
-    await expect(dialog.getByLabel("Project title")).toHaveCount(0);
     await dialog.getByText("Featured position", { exact: true }).click();
     await dialog.getByLabel("Featured on profile").selectOption("3");
     await dialog.getByRole("button", { name: "Save featured position" }).click();
     await expect(portfolio.getByText("Featured position saved.")).toBeVisible();
     await expect(dialog).toHaveCount(0);
     await expect(edit).toBeFocused();
-
-    // Exercise the same restricted database review routine used by staff.
-    const revision = (
-      await db.query(
-        "SELECT id,public_slug FROM portfolio_items WHERE revision_of_id=$1 AND publication_status='DRAFT'",
-        [ids[0]],
-      )
-    ).rows[0];
-    await db.query(
-      "SELECT rr_review_portfolio_item($1,'RETURN','Clarify the details.',ARRAY[]::uuid[])",
-      [revision.id],
-    );
-    await page.reload();
-    await expect(portfolio.getByText("Clarify the details.")).toBeVisible();
-    await portfolio.getByRole("button", { name: "Submit changes for review" }).click();
-    await expect(portfolio.getByText("Changes in review", { exact: true })).toBeVisible();
-    await db.query(
-      "SELECT rr_approve_portfolio_revision($1,'Approved test revision',ARRAY[]::uuid[])",
-      [revision.id],
-    );
-    await page.goto(profile + "/portfolio/project-1");
-    await expect(
-      page.getByRole("heading", { name: "Updated fixture project", exact: true }),
-    ).toBeVisible();
-    expect((await page.request.get(profile + "/portfolio/" + revision.public_slug)).status()).toBe(
-      404,
-    );
     await page.goto(profile);
     const cards = portfolio.getByRole("listitem");
     await expect(cards).toHaveCount(7);

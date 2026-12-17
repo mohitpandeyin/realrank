@@ -1,16 +1,14 @@
-# Portfolio upload and review
+# Portfolio publishing and uploads
 
-Apply migrations `0009_portfolio_review.sql` and `0014_staff_portfolio_review.sql` before deploying the staff review queue. Existing approved items keep their publication state and URLs.
+The account linked to the entity uses **Publish** for new projects and **Save changes** for published projects. Text and photos become public together on save. An active primary city is required. Existing private projects can also be published by the account linked to the entity. A saved revision from the previous workflow is applied to its original project and archived after publication. This keeps the original public URL, featured position, and publication date.
 
 ## Photo storage
 
-Configure `R2_ACCOUNT_ID`, `R2_PORTFOLIO_BUCKET`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` in the server environment. Use a private bucket and a read/write token scoped to that bucket. In R2, allow PUT with the Content-Type header from the intended app origins and add a lifecycle rule to expire the `pending/` prefix after one day. The server issues a two-minute URL. It checks image size and format, then saves a resized WebP without source metadata. A photo becomes publicly accessible only after approval of the photo, project and entity. Reconcile unattached `portfolio/` objects against `portfolio_item_media` when performing storage maintenance. Legacy fixture keys continue to use placeholders.
+Configure `R2_ACCOUNT_ID`, `R2_PORTFOLIO_BUCKET`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` in the server environment. Use a private bucket and a read/write token scoped to that bucket. In R2, allow PUT with the Content-Type header from the intended app origins and add a lifecycle rule to expire the `pending/` prefix after one day. The server issues a two-minute URL. It checks image size and format, then saves a resized WebP without source metadata. New photos become public when the project and gallery are saved. Reconcile unattached `portfolio/` objects against `portfolio_item_media` when performing storage maintenance. Legacy fixture keys continue to use placeholders.
 
-## Review
+## Legacy review queue
 
-Owners can add photos in the project editor before saving a draft, then submit the draft for review. An active primary city is required. A submitted draft is locked until a reviewer returns or approves it.
-
-Reviewers and administrators can open **Review queue** in the staff console, inspect submitted photos, and either return a project with a reason or approve it with the selected photos. A returned project stays private, and the owner sees the reason in My Profile. Each decision records the staff actor. A saved review form can only act on the submission it originally loaded.
+This queue applies to existing submissions created under the previous workflow. No new project requires a review submission. Reviewers and administrators can act on legacy records, and each decision records the staff actor. A review form can only act on the submission it originally loaded.
 
 For operational recovery, a restricted database operator can use the existing manual procedure below. The SQL fallback records the database role.
 
@@ -27,9 +25,9 @@ SELECT rr_review_portfolio_item(:'item_id'::uuid, 'APPROVE', :'reason', :'photo_
 SELECT rr_review_portfolio_item(:'item_id'::uuid, 'RETURN', :'reason', ARRAY[]::uuid[]);
 ```
 
-The function runs with the operator’s database permissions and revokes default execution from PUBLIC. Keep execution limited to the trusted operator role. The application’s owner flow cannot approve content.
+The function runs with the operator’s database permissions and revokes default execution from PUBLIC. Keep execution limited to the trusted operator role.
 
-## Published project edits (migration 0019)
+## Historical published project revisions (migration 0019)
 
 Apply `0019_portfolio_revisions.sql` to the intended database after checking the fresh and upgrade suites, before deploying the new code. The migration is additive and does not update existing project, payment or Rank data.
 
@@ -58,8 +56,8 @@ SELECT
 
 All four values must be true. Before activating the new staging build, also confirm no anon, authenticated or service_role API role has execution privileges on the approval function.
 
-## Project photo editing (migration 0020)
+## Historical gallery review plans (migration 0020)
 
-Apply `0020_project_photo_plan.sql` before deploying this revision. Existing projects and older draft revisions keep their galleries. The editor previews photos before saving, sends new files directly to private R2 on save, and attaches the resized images and their order with the draft transaction. The first photo is the cover. Editing a published gallery creates a private plan. The public gallery keeps its approved images until staff approval, when retained images and approved new images are applied in the proposed order. A return leaves the public gallery intact.
+Migration `0020_project_photo_plan.sql` keeps legacy gallery plans readable. The current editor previews photos before saving, sends new files directly to private R2 on save, and updates the gallery in the same transaction as the project. The first photo is the cover.
 
 The existing `pending/` R2 expiration covers raw uploads from cancelled or failed saves. During storage maintenance, reconcile processed objects against `portfolio_item_media`, including removed or replaced photos, and keep a grace period for in-flight saves.

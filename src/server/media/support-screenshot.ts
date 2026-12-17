@@ -1,10 +1,9 @@
 import "server-only";
 
 import { randomUUID } from "node:crypto";
-import { PutObjectCommand } from "@aws-sdk/client-s3";
 import sharp from "sharp";
 
-import { privateMediaStorage, readPrivateImage } from "./private-storage";
+import { readPrivateImage, writePrivateImage } from "./private-storage";
 
 export async function sanitizeScreenshot(file: File) {
   const input = sharp(await file.arrayBuffer(), {
@@ -28,18 +27,8 @@ export async function sanitizeScreenshot(file: File) {
 }
 
 export async function storeScreenshot(ticketId: string, image: Buffer) {
-  const target = privateMediaStorage();
-  if (!target) throw new Error("Support upload storage unavailable");
   const key = `support/${ticketId}/${randomUUID()}.webp`;
-  await target.client.send(
-    new PutObjectCommand({
-      Bucket: target.bucket,
-      Key: key,
-      Body: image,
-      ContentType: "image/webp",
-    }),
-    { abortSignal: AbortSignal.timeout(8000) },
-  );
+  await writePrivateImage(key, image);
   return key;
 }
 

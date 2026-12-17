@@ -18,12 +18,6 @@ const editablePhotoIds = sql`coalesce(pi.revision_photo_plan, ARRAY(
     (m.media_role = 'COVER') DESC, m.display_order
 ))`;
 
-const uuidList = (ids: string[]) =>
-  sql`ARRAY[${sql.join(
-    ids.map((id) => sql`${id}::uuid`),
-    sql`, `,
-  )}]::uuid[]`;
-
 export class ProjectPhotoConflict extends Error {}
 
 const fields = (ownerView = false) => sql`
@@ -153,7 +147,7 @@ export async function portfolioOptions(
   };
 }
 
-export async function savePortfolioDraft(
+export async function savePortfolioProject(
   ownerId: string,
   input: {
     entityId: string;
@@ -182,11 +176,13 @@ export async function savePortfolioDraft(
   return getDatabase().transaction(async (tx) => {
     const owned = await tx.execute(sql`
       SELECT 1 FROM entities WHERE id = ${input.entityId}::uuid AND owner_account_id = ${ownerId}::uuid
+        AND publication_status = 'PUBLISHED' AND moderation_status = 'APPROVED'
       FOR UPDATE
     `);
     if (!owned.rows.length) return "This listing is no longer available to edit.";
 
-    if (input.cityId) {
+    if (!input.cityId) return "Choose an active city before publishing.";
+    {
       const city = await tx.execute(sql`
         SELECT 1 FROM city_listings WHERE entity_id = ${input.entityId}::uuid AND city_id = ${input.cityId}::uuid
           AND publication_status = 'PUBLISHED' AND unassigned_at IS NULL FOR SHARE
@@ -238,38 +234,38 @@ export async function savePortfolioDraft(
         ? sql`round(${input.area}::numeric * ${unit.factor}::numeric, 6)`
         : sql`NULL`;
     let itemId = input.id || randomUUID();
+    let revisionId: string | null = null;
+    let wasPrivate = false;
     if (input.id) {
       const existing = (
         await tx.execute<{
           publication_status: string;
-          moderation_status: string;
           revision_of_id: string | null;
         }>(sql`
-          SELECT publication_status, moderation_status, revision_of_id
-          FROM portfolio_items WHERE id = ${input.id}::uuid AND entity_id = ${input.entityId}::uuid FOR UPDATE
+          SELECT publication_status, revision_of_id
+          FROM portfolio_items WHERE id = ${input.id}::uuid AND entity_id = ${input.entityId}::uuid
+            AND ((publication_status = 'DRAFT' AND moderation_status = 'PENDING') OR
+                 (publication_status = 'PUBLISHED' AND moderation_status = 'APPROVED'))
+          FOR UPDATE
         `)
       ).rows[0];
       if (!existing) return "This project is no longer available to edit.";
-      if (
-        existing.publication_status === "PUBLISHED" &&
-        existing.moderation_status === "APPROVED" &&
-        !existing.revision_of_id
-      ) {
-        const open = await tx.execute(
-          sql`SELECT 1 FROM portfolio_items WHERE revision_of_id = ${input.id}::uuid AND publication_status = 'DRAFT'`,
-        );
-        if (open.rows.length)
-          return "There are already draft changes for this project. Reopen the editor.";
-        itemId = randomUUID();
-        // The original stays public; only editable fields are initialized here.
-        // Existing project facts and original media remain on the canonical item.
-        await tx.execute(sql`
-          INSERT INTO portfolio_items (id, entity_id, item_kind_id, title, public_slug,
-            revision_of_id, primary_category_id, area_type, listing_purpose, price_amount_paise, price_context)
-          SELECT ${itemId}::uuid, entity_id, item_kind_id, title, ${"revision-" + itemId},
-            id, primary_category_id, area_type, listing_purpose, price_amount_paise, price_context
-          FROM portfolio_items WHERE id = ${input.id}::uuid
+      wasPrivate = existing.publication_status === "DRAFT";
+      if (existing.revision_of_id) {
+        const original = await tx.execute(sql`
+          SELECT id FROM portfolio_items WHERE id = ${existing.revision_of_id}::uuid
+            AND entity_id = ${input.entityId}::uuid AND revision_of_id IS NULL
+            AND publication_status = 'PUBLISHED' AND moderation_status = 'APPROVED'
+          FOR UPDATE
         `);
+        if (!original.rows.length) return "This project is no longer available to edit.";
+        itemId = existing.revision_of_id;
+        revisionId = input.id;
+      } else if (!wasPrivate) {
+        const queued = await tx.execute(sql`
+          SELECT 1 FROM portfolio_items WHERE revision_of_id = ${itemId}::uuid AND publication_status = 'DRAFT'
+        `);
+        if (queued.rows.length) return "Reopen the editor to load the latest changes.";
       }
     } else {
       await tx.execute(sql`
@@ -298,23 +294,25 @@ export async function savePortfolioDraft(
         area_type = CASE WHEN ${input.area}::numeric IS NULL THEN NULL
           WHEN ${code ?? ""} = 'LAND_PLOT' THEN 'PLOT'
           WHEN primary_category_id = ${input.categoryId}::uuid THEN area_type END,
-        last_updated_at = now()
+        publication_status = 'PUBLISHED', moderation_status = 'APPROVED',
+        published_at = coalesce(published_at, now()), submitted_for_review_at = NULL, last_updated_at = now()
       WHERE id = ${itemId}::uuid AND entity_id = ${input.entityId}::uuid
-        AND publication_status = 'DRAFT' AND moderation_status = 'PENDING' AND submitted_for_review_at IS NULL
       RETURNING id
     `);
-    if (!saved.rows.length) return "This draft is no longer available to edit.";
+    if (!saved.rows.length)
+      throw new ProjectPhotoConflict("This project is no longer available to edit.");
 
-    if (gallery) {
+    if (gallery || wasPrivate) {
       const current = (
-        await tx.execute<{ photos: string[]; parent: string | null }>(sql`
-        SELECT ${editablePhotoIds} AS photos, revision_of_id AS parent
-        FROM portfolio_items pi WHERE id = ${itemId}::uuid
+        await tx.execute<{ photos: string[] }>(sql`
+        SELECT ${editablePhotoIds} AS photos
+        FROM portfolio_items pi WHERE id = ${revisionId ?? itemId}::uuid
       `)
       ).rows[0];
       if (
-        current.photos.length !== gallery.previous.length ||
-        current.photos.some((id, index) => id !== gallery.previous[index])
+        gallery &&
+        (current.photos.length !== gallery.previous.length ||
+          current.photos.some((id, index) => id !== gallery.previous[index]))
       )
         throw new ProjectPhotoConflict(
           "Photos changed in another session. Reopen the editor to see the latest photos.",
@@ -327,14 +325,13 @@ export async function savePortfolioDraft(
         height_px: number;
         mime_type: string;
         alt_text: string | null;
-        moderation_status: string;
         created_at: string;
       }>(sql`
-        DELETE FROM portfolio_item_media WHERE portfolio_item_id = ${itemId}::uuid
-        RETURNING id, storage_object_key, width_px, height_px, mime_type, alt_text, moderation_status, created_at::text
+        DELETE FROM portfolio_item_media WHERE portfolio_item_id IN (${itemId}::uuid, ${revisionId}::uuid)
+        RETURNING id, storage_object_key, width_px, height_px, mime_type, alt_text, created_at::text
       `);
       const rows = new Map(retained.rows.map((photo) => [photo.id, photo]));
-      for (const photo of gallery.prepared)
+      for (const photo of gallery?.prepared ?? [])
         rows.set(photo.id, {
           id: photo.id,
           storage_object_key: photo.key,
@@ -342,14 +339,12 @@ export async function savePortfolioDraft(
           height_px: photo.height,
           mime_type: "image/webp",
           alt_text: null,
-          moderation_status: "PENDING",
           created_at: new Date().toISOString(),
         });
 
       let slot = 0;
-      for (const id of gallery.order) {
+      for (const id of gallery?.order ?? current.photos) {
         const photo = rows.get(id);
-        if (!photo && current.parent && current.photos.includes(id)) continue;
         if (!photo)
           throw new ProjectPhotoConflict("A photo is no longer available. Reopen the editor.");
         ++slot;
@@ -358,12 +353,15 @@ export async function savePortfolioDraft(
             media_role, alt_text, width_px, height_px, mime_type, moderation_status, created_at)
           VALUES (${id}::uuid, ${itemId}::uuid, ${photo.storage_object_key}, ${slot},
             ${slot === 1 ? "COVER" : "GALLERY"}, ${photo.alt_text}, ${photo.width_px},
-            ${photo.height_px}, ${photo.mime_type}, ${photo.moderation_status}, ${photo.created_at}::timestamptz)
+            ${photo.height_px}, ${photo.mime_type}, 'APPROVED', ${photo.created_at}::timestamptz)
         `);
       }
-      if (current.parent)
-        await tx.execute(sql`UPDATE portfolio_items SET revision_photo_plan = ${uuidList(gallery.order)}
-          WHERE id = ${itemId}::uuid`);
+    }
+    if (revisionId) {
+      await tx.execute(sql`
+        UPDATE portfolio_items SET publication_status = 'ARCHIVED', submitted_for_review_at = NULL
+        WHERE id = ${revisionId}::uuid
+      `);
     }
 
     await tx.execute(sql`
@@ -430,37 +428,6 @@ export async function setPortfolioFeature(
       await tx.execute(sql`UPDATE portfolio_items SET featured_order = ${index + 1}
         WHERE id = ${id}::uuid AND entity_id = ${entityId}::uuid`);
     }
-    return null;
-  });
-}
-
-export async function submitPortfolioDraft(ownerId: string, itemId: string) {
-  return getDatabase().transaction(async (tx) => {
-    const item = (
-      await tx.execute<{ entity_id: string; submitted: boolean }>(sql`
-      SELECT pi.entity_id, pi.submitted_for_review_at IS NOT NULL AS submitted
-      FROM portfolio_items pi JOIN entities e ON e.id = pi.entity_id
-      WHERE pi.id = ${itemId}::uuid AND e.owner_account_id = ${ownerId}::uuid
-        AND pi.publication_status = 'DRAFT' AND pi.moderation_status = 'PENDING'
-        AND (pi.revision_of_id IS NULL OR EXISTS (SELECT 1 FROM portfolio_items original
-          WHERE original.id = pi.revision_of_id AND original.publication_status = 'PUBLISHED'
-            AND original.moderation_status = 'APPROVED'))
-      FOR UPDATE OF pi
-    `)
-    ).rows[0];
-    if (!item) return "This draft is no longer available to submit.";
-    if (item.submitted) return null;
-    const city = await tx.execute(sql`
-      SELECT 1 FROM portfolio_item_cities pc
-      JOIN city_listings l ON l.city_id = pc.city_id AND l.entity_id = ${item.entity_id}::uuid
-      WHERE pc.portfolio_item_id = ${itemId}::uuid AND pc.is_primary
-        AND l.publication_status = 'PUBLISHED' AND l.unassigned_at IS NULL
-      FOR SHARE OF l
-    `);
-    if (!city.rows.length) return "Choose an active city in Edit draft before submitting.";
-    await tx.execute(
-      sql`UPDATE portfolio_items SET submitted_for_review_at = now() WHERE id = ${itemId}::uuid`,
-    );
     return null;
   });
 }

@@ -29,8 +29,7 @@ export function PortfolioEditor({ entityId, item, options, publishedItem }: Edit
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const close = () => dialog.current?.close();
-  const label = publishedItem ? "Edit project" : item ? "Edit draft" : "+ Add project";
-  const reviewing = Boolean(publishedItem && item?.revisionOfId && item.submitted);
+  const label = item ? "Edit project" : "+ Add project";
   function openEditor() {
     setSaved(false);
     setFeaturedSaved(false);
@@ -57,13 +56,13 @@ export function PortfolioEditor({ entityId, item, options, publishedItem }: Edit
         </Button>
       )}
       {saved && (
-        <span role="status">{publishedItem ? "Changes saved as draft." : "Draft saved."}</span>
+        <span role="status">{publishedItem ? "Changes saved." : "Project published."}</span>
       )}
       {featuredSaved && <span role="status">Featured position saved.</span>}
       <dialog
         ref={dialog}
         className={styles.dialog}
-        aria-label={publishedItem ? "Edit project" : item ? "Edit draft" : "Add project"}
+        aria-label={item ? "Edit project" : "Add project"}
         onCancel={(event) => {
           if (dialog.current?.querySelector('form[aria-busy="true"]')) event.preventDefault();
         }}
@@ -74,37 +73,18 @@ export function PortfolioEditor({ entityId, item, options, publishedItem }: Edit
       >
         {open && (
           <>
-            {reviewing ? (
-              <>
-                <div className={styles.heading}>
-                  <h2>Edit project</h2>
-                  <button
-                    type="button"
-                    className={styles.closeDialog}
-                    aria-label="Close portfolio editor"
-                    onClick={close}
-                  >
-                    <X size={19} aria-hidden="true" />
-                  </button>
-                </div>
-                <p className={styles.muted}>
-                  Changes are in review. Your approved project remains visible.
-                </p>
-              </>
-            ) : (
-              <ProjectForm
-                entityId={entityId}
-                item={item}
-                options={options}
-                published={Boolean(publishedItem)}
-                publicPhotos={publishedItem?.photoIds}
-                cancel={close}
-                done={() => {
-                  setSaved(true);
-                  close();
-                }}
-              />
-            )}
+            <ProjectForm
+              entityId={entityId}
+              item={item}
+              options={options}
+              published={Boolean(publishedItem)}
+              publicPhotos={publishedItem?.photoIds}
+              cancel={close}
+              done={() => {
+                setSaved(true);
+                close();
+              }}
+            />
             {publishedItem && (
               <details className={styles.featureDetails}>
                 <summary className={styles.disclosure}>
@@ -270,7 +250,7 @@ function ProjectForm({
       }}
     >
       <div className={styles.heading}>
-        <h2>{published ? "Edit project" : item ? "Edit draft" : "New portfolio item"}</h2>
+        <h2>{item ? "Edit project" : "New portfolio item"}</h2>
         <button
           className={styles.closeDialog}
           type="button"
@@ -281,11 +261,6 @@ function ProjectForm({
           <X size={19} aria-hidden="true" />
         </button>
       </div>
-      {published && (
-        <small className={styles.muted}>
-          Your approved project stays visible until changes are reviewed.
-        </small>
-      )}
       <input type="hidden" name="entityId" value={entityId} />
       <input type="hidden" name="id" value={item?.id ?? ""} />
       <ProjectPhotos
@@ -320,9 +295,12 @@ function ProjectForm({
               className={styles.select}
               id={prefix + "-city"}
               name="cityId"
-              defaultValue={item?.cityId ?? ""}
+              defaultValue={
+                item?.cityId ?? (options.cities.length === 1 ? options.cities[0].id : "")
+              }
+              required
             >
-              <option value="">Choose later</option>
+              <option value="">Choose a city</option>
               {options.cities.map(({ id, name }) => (
                 <option key={id} value={id}>
                   {name}
@@ -502,7 +480,13 @@ function ProjectForm({
       {state.error && <p role="alert">{state.error}</p>}
       <div className={styles.actions} hidden={editingPhoto}>
         <Button variant="primary" type="submit" disabled={pending || editingPhoto}>
-          {pending ? "Saving…" : published ? "Save changes as draft" : "Save draft"}
+          {pending
+            ? published
+              ? "Saving…"
+              : "Publishing…"
+            : published
+              ? "Save changes"
+              : "Publish"}
         </Button>
       </div>
     </form>

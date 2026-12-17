@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Image as ImageIcon } from "lucide-react";
 import type { PortfolioItem } from "@/server/db/queries/portfolio";
 import type { PortfolioOptions } from "./details";
-import { SubmitProject } from "./SubmitProject";
 import { PortfolioPhoto } from "./PortfolioPhoto";
 import { PortfolioFilterGrid } from "./PortfolioFilterGrid";
 import { PortfolioEditor } from "./PortfolioEditor";
@@ -42,7 +41,11 @@ export function PortfolioGrid({
 }) {
   if (relatedLabel && !items.length) return null;
   const revisions = new Map(
-    items.filter((item) => item.revisionOfId).map((item) => [item.revisionOfId, item]),
+    items
+      .filter(
+        (item) => item.revisionOfId && item.status === "DRAFT" && item.moderation === "PENDING",
+      )
+      .map((item) => [item.revisionOfId, item]),
   );
   const roots = items.filter((item) => !item.revisionOfId);
   const entries = roots.map((item) => {
@@ -75,8 +78,7 @@ export function PortfolioGrid({
         {meta && <small>{meta}</small>}
       </>
     );
-    const editableDraft =
-      item.status === "DRAFT" && item.moderation === "PENDING" && !item.submitted;
+    const editable = item.status === "DRAFT" && item.moderation === "PENDING";
     return {
       id: item.id,
       category: item.categoryCode,
@@ -87,37 +89,17 @@ export function PortfolioGrid({
           ) : (
             <div>{content}</div>
           )}
-          {owner && !live && (
-            <small>
-              {item.submitted ? "In review" : item.status === "DRAFT" ? "Draft" : "Private"}
-            </small>
-          )}
-          {owner && !item.submitted && item.reviewNote && (
-            <p className={styles.muted}>{item.reviewNote}</p>
-          )}
-          {owner && live && (
+          {owner && !live && <small>Unpublished</small>}
+          {owner && (live || editable) && (
             <div className={styles.draftActions}>
-              <PortfolioEditor {...owner} item={revision ?? item} publishedItem={item} />
-              {item.featuredOrder && (
+              <PortfolioEditor
+                {...owner}
+                item={revision ?? item}
+                publishedItem={live ? item : undefined}
+              />
+              {live && item.featuredOrder && (
                 <small className={styles.projectState}>Featured {item.featuredOrder}</small>
               )}
-              {revision && (
-                <small className={styles.projectState}>
-                  {revision.submitted ? "Changes in review" : "Draft changes"}
-                </small>
-              )}
-              {revision && !revision.submitted && (
-                <>
-                  {revision.reviewNote && <p className={styles.muted}>{revision.reviewNote}</p>}
-                  <SubmitProject id={revision.id} revision />
-                </>
-              )}
-            </div>
-          )}
-          {owner && editableDraft && (
-            <div className={styles.draftActions}>
-              <PortfolioEditor {...owner} item={item} />
-              <SubmitProject id={item.id} />
             </div>
           )}
         </>

@@ -5,13 +5,13 @@ import { cookies } from "next/headers";
 import { z } from "zod";
 import { ownerCookie, readOwnerSession } from "@/server/auth/paid-onboarding";
 import {
-  savePortfolioDraft,
+  savePortfolioProject,
   ProjectPhotoConflict,
-  submitPortfolioDraft,
   setPortfolioFeature,
 } from "@/server/db/queries/portfolio";
 import { isPaymentToken } from "@/server/payments/session-token";
 import {
+  discardLocalProjectUploads,
   ownsProjectGallery,
   prepareProjectPhotos,
   startPhotoUpload,
@@ -71,7 +71,7 @@ export async function saveProject(
       : [];
     if (!prepared)
       return { error: "A photo couldn’t be processed. Choose a valid image and try again." };
-    const error = await savePortfolioDraft(
+    const error = await savePortfolioProject(
       owner.id,
       {
         ...input,
@@ -85,29 +85,15 @@ export async function saveProject(
       plan && { ...plan, prepared },
     );
     if (error) return { error };
+    if (plan?.uploads.length)
+      await discardLocalProjectUploads(owner.id, input.entityId, plan.uploads);
     revalidatePath("/manage");
+    revalidatePath("/entity/[entitySlug]", "page");
+    revalidatePath("/entity/[entitySlug]/portfolio/[itemSlug]", "page");
     return { saved: true };
   } catch (error) {
     if (error instanceof ProjectPhotoConflict) return { error: error.message };
-    return { error: "We couldn’t save your draft. Please try again." };
-  }
-}
-
-export async function submitProject(
-  _state: { error?: string },
-  data: FormData,
-): Promise<{ error?: string }> {
-  const itemId = z.uuid().safeParse(data.get("id"));
-  const token = (await cookies()).get(ownerCookie)?.value;
-  const owner = isPaymentToken(token) ? await readOwnerSession(token) : null;
-  if (!owner || !itemId.success) return { error: "Sign in again to submit your draft." };
-  try {
-    const error = await submitPortfolioDraft(owner.id, itemId.data);
-    if (error) return { error };
-    revalidatePath("/manage");
-    return {};
-  } catch {
-    return { error: "We couldn’t submit your draft. Please try again." };
+    return { error: "We couldn’t save your project. Please try again." };
   }
 }
 
